@@ -1,0 +1,26 @@
+id = "01M0PTAQSVPAGF74MVPQ02YGTX"
+kind = "invariant"
+title = "执行已有决策的提交必须引用该决策，不写 none"
+created = "2026-08-23"
+status = "active"
+evidence = ["tests/test_decisis.py", "tools/ledger.py"]
+uncertainty = ["无法机器校验，只能靠 PR review 发现滥用 none"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "保住反向可追溯性：从一条决策能查到它究竟被哪些改动执行过"
+invalidates_when = ["出现能自动推断 commit 与决策关联的手段"]
+
+[decision]
+chose = "Decision-ID: none 只用于与任何记录都无关的改动（格式化 / rename / 依赖升级）。修 bug、补校验、实现某条记录要求的行为一律引用那条记录的 id，即便没有新建记录。dcs history 展示引用了该记录的提交"
+rejected = ["靠 dcs check 自动判定 —— 工具无法知道一次改动的意图，硬判会产生误报并侵蚀闸门可信度", "只写文档不给工具支持 —— 没有反查入口，纪律不会被遵守"]
+
+[anchor]
+paths = ["tools/ledger.py", "tools/decisis.py", "AGENTS.md"]
+symbols = ["citing_commits", "cmd_history", "cmd_commit_msg"]
+
+[[claim]]
+subject = "commit-trailer"
+predicate = "cite-executed-decision"
+polarity = "must"

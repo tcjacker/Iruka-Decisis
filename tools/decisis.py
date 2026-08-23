@@ -614,6 +614,12 @@ def cmd_history(args):
         label = "归档" if e.get("type") == "archive" else "召回"
         print(f"    {e.get('at','?')}  {label}  {e.get('reason','')}")
         print(f"              {e.get('_file','')}")
+    cs = L.citing_commits(root, rid)
+    print(f"\n  引用了这条记录的提交（{len(cs)} 条）")
+    if not cs:
+        print("    （无）—— 若某次改动是在执行这条决策，commit 应引用它的 id 而非写 none")
+    for h, subj in cs:
+        print(f"    {h}  {subj}")
     vs = [v for v in L.load_verdicts(root).values() if rid in (v.get("a"), v.get("b"))]
     print(f"\n  参与过的冲突裁决（{len(vs)} 条）")
     if not vs:

@@ -1,0 +1,6 @@
+pair = "01M0N3ZEAF3XYQYPDC38WQ676Q__01M0PTAQSVPAGF74MVPQ02YGTX"
+a = "01M0N3ZEAF3XYQYPDC38WQ676Q"
+b = "01M0PTAQSVPAGF74MVPQ02YGTX"
+verdict = "unrelated"
+reason = "词法误报：两条都提到 check 与「可信度」，但一条讲记录的举证责任、另一条讲 commit trailer 的引用纪律，主题不相交"
+decided = "2026-08-23"
