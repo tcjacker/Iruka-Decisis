@@ -74,6 +74,9 @@ superseding 记录。**但这仍是自愿路径**——两轮成功不构成任�
 
 ## 安装
 
+**需要 Python 3.11+**（标准库 `tomllib`）。macOS 自带的 `/usr/bin/python3` 是 3.9，不满足；
+`tools/dcs` 会自动在 PATH 上挑选合适的解释器，找不到时给出明确提示而不是 traceback。
+
 ```
 sh tools/install.sh
 ```

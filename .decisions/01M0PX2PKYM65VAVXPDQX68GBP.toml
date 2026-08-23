@@ -1,0 +1,21 @@
+id = "01M0PX2PKYM65VAVXPDQX68GBP"
+kind = "decision"
+title = "用版本闸门 + 解释器自动挑选，而不是 vendor 一个 TOML 解析器"
+created = "2026-08-23"
+status = "active"
+evidence = ["tests/test_decisis.py", "tools/dcs", "tools/ledger.py"]
+uncertainty = ["解释器候选名单是硬编码的（python3.11~3.14），更新的版本需要补"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "macOS 自带 /usr/bin/python3 是 3.9，没有 tomllib —— 换台机器 clone 下来第一条命令就是裸 traceback"
+invalidates_when = ["3.11 成为各主流系统的自带版本", "需要支持 3.11 以下的运行环境"]
+
+[decision]
+chose = "ledger.py 在 import tomllib 之前做版本检查并给出可操作提示；tools/dcs 自动在 PATH 上挑选 >=3.11 的解释器；install.sh 前置校验；hook 遇到环境问题打 stderr 后退出 0，不阻断用户编辑"
+rejected = ["vendor tomli 作为回退 —— 会打破零第三方依赖这条已登记的决策", "改用 JSON/自研解析器 —— 牺牲人可读性与 diff 友好度", "只在 README 写「需要 3.11+」—— 实测证明没人会先读 README，报错才是真正的文档"]
+
+[anchor]
+paths = ["tools/ledger.py", "tools/dcs", "tools/install.sh"]
+symbols = []

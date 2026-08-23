@@ -2,6 +2,16 @@
 """Decisis — 判例库核心，被 CLI / MCP / hook 共用。仅依赖标准库。"""
 from __future__ import annotations
 
+import sys
+
+if sys.version_info < (3, 11):                       # tomllib 是 3.11 才进标准库
+    raise SystemExit(
+        f"Decisis 需要 Python 3.11 或更高版本，当前是 "
+        f"{sys.version_info.major}.{sys.version_info.minor}。\n"
+        f"  macOS 自带的 /usr/bin/python3 是 3.9，不带标准库 tomllib。\n"
+        f"  解决：用 tools/dcs（会自动挑选合适的解释器），"
+        f"或安装新版 Python（brew install python@3.12 / apt install python3.12）。")
+
 import fnmatch
 import json
 import os
