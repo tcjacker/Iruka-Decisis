@@ -103,7 +103,11 @@ class TestNewSafety(Base):
     def test_generated_id_is_ulid(self):
         r = self.dcs("new", stdin=json.dumps(self.PAYLOAD))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue(L.is_ulid(Path(r.stdout.strip()).stem))
+        path_line, trailer_line = r.stdout.strip().splitlines()
+        rid = Path(path_line).stem
+        self.assertTrue(L.is_ulid(rid))
+        # 输出可直接粘贴的 trailer —— 凭记忆抄 ULID 是稳定的出错来源
+        self.assertEqual(trailer_line, f"Decision-ID: {rid}")
 
 
 class TestSymbolAnchors(Base):
@@ -216,6 +220,82 @@ class TestInjectionBudget(Base):
         text, _ = L.injection_for(self.root, "sample.py")
         self.assertLessEqual(len(text.encode("utf-8")), L.INJECT_BUDGET)
         self.assertIn("未展示", text, "超预算的条目应被告知，不能静默丢弃")
+
+
+class TestInit(unittest.TestCase):
+    """dcs init 接入的多半是已有配置的仓库 —— 绝不能 clobber 人家的东西。"""
+
+    def _git(self, *a):
+        subprocess.run(["git", *a], cwd=self.root, check=True, capture_output=True)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self._git("init", "-q", "-b", "main")
+        self._git("config", "user.email", "t@t"); self._git("config", "user.name", "t")
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude" / "settings.json").write_text(json.dumps({
+            "hooks": {"PreToolUse": [{"matcher": "Bash",
+                                      "hooks": [{"type": "command", "command": "existing"}]}],
+                      "Stop": [{"hooks": [{"type": "command", "command": "s"}]}]},
+            "env": {"FOO": "bar"}}), encoding="utf-8")
+        (self.root / ".mcp.json").write_text(
+            json.dumps({"mcpServers": {"other": {"command": "node"}}}), encoding="utf-8")
+        (self.root / "AGENTS.md").write_text("# 项目\n\n原有说明。\n", encoding="utf-8")
+        (self.root / ".gitignore").write_text("node_modules/\n", encoding="utf-8")
+        (self.root / ".git" / "hooks").mkdir(parents=True, exist_ok=True)
+        (self.root / ".git" / "hooks" / "commit-msg").write_text(
+            "#!/bin/sh\necho foreign\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _init(self):
+        return subprocess.run(DCS + ["init"], cwd=self.root, capture_output=True, text=True)
+
+    def test_preserves_existing_config(self):
+        r = self._init()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        cfg = json.loads((self.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        pre = cfg["hooks"]["PreToolUse"]
+        self.assertEqual(len(pre), 2, "既有 PreToolUse 条目被覆盖")
+        self.assertTrue(any(e.get("matcher") == "Bash" for e in pre))
+        self.assertIn("Stop", cfg["hooks"])
+        self.assertEqual(cfg["env"], {"FOO": "bar"})
+        mcp = json.loads((self.root / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(mcp["mcpServers"]), {"other", "decisis"})
+        self.assertIn("原有说明", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("node_modules/", (self.root / ".gitignore").read_text(encoding="utf-8"))
+
+    def test_never_clobbers_foreign_commit_hook(self):
+        self._init()
+        self.assertIn("foreign",
+                      (self.root / ".git" / "hooks" / "commit-msg").read_text(encoding="utf-8"),
+                      "别人的 commit-msg hook 被覆盖了")
+
+    def test_idempotent(self):
+        self._init()
+        snap = {f: (self.root / f).read_text(encoding="utf-8")
+                for f in (".claude/settings.json", ".mcp.json", "AGENTS.md", ".gitignore")}
+        r = self._init()
+        self.assertEqual(r.returncode, 0)
+        for f, before in snap.items():
+            self.assertEqual(before, (self.root / f).read_text(encoding="utf-8"),
+                             f"{f} 在第二次 init 后被改动")
+
+    def test_initialized_repo_is_usable(self):
+        self._init()
+        (self.root / "src").mkdir(exist_ok=True)
+        (self.root / "src" / "app.py").write_text("def handler():\n    pass\n", encoding="utf-8")
+        r = subprocess.run([sys.executable, "tools/decisis/decisis.py", "check"],
+                           cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_refuses_outside_git_repo(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run(DCS + ["init"], cwd=d, capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("git", r.stderr + r.stdout)
 
 
 class TestCITrailers(unittest.TestCase):

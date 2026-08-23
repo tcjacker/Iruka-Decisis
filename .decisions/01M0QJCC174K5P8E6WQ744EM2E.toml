@@ -1,0 +1,21 @@
+id = "01M0QJCC174K5P8E6WQ744EM2E"
+kind = "decision"
+title = "引擎 vendor 进目标仓库，配置只合并不覆盖"
+created = "2026-08-23"
+status = "active"
+evidence = ["tests/test_decisis.py", "tools/decisis.py"]
+uncertainty = ["vendor 会在每个目标仓库复制约 1500 行，升级要重跑 init；插件化后应移除", "--link 模式没有防止队友误提交本机绝对路径的机制"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "让 Decisis 能用在第二个仓库上 —— 在此之前它只能自举，实际不可用"
+invalidates_when = ["插件化完成，引擎由 ${CLAUDE_PLUGIN_ROOT} 提供，vendor 即可移除"]
+
+[decision]
+chose = "dcs init 默认把引擎复制进目标仓库 tools/decisis/；.claude/settings.json、.mcp.json、AGENTS.md、.gitignore 一律读-改-写合并；已存在的非 Decisis commit-msg hook 只提示不覆盖；--link 模式用绝对路径，仅供单人试用"
+rejected = ["默认用绝对路径链接引擎 —— 队友 clone 目标仓库后路径不存在，团队场景直接不成立", "直接覆盖目标仓库的 .claude/settings.json 与 AGENTS.md —— 那些仓库大概率已有自己的配置", "把引擎做成 pip 包 —— 会打破零第三方依赖与「clone 即可用」"]
+
+[anchor]
+paths = ["tools/decisis.py"]
+symbols = ["cmd_init", "_merge_json"]

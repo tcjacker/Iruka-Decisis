@@ -13,7 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ledger as L  # noqa: E402
 
-ROOT = L.repo_root(str(Path(__file__).resolve().parent))
+# cwd 优先：MCP 客户端以项目目录为 cwd 启动 server。
+# 自身位置只作兜底 —— 引擎一旦搬进插件目录，钉死自身位置会读到插件自己的 .decisions/。
+ROOT = L.repo_root() or L.repo_root(str(Path(__file__).resolve().parent))
 
 TOOLS = [
     {"name": "before_change",

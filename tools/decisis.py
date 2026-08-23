@@ -8,7 +8,7 @@
   dcs stats               命中排行 + 冷记录（周会 review 用）
   dcs list                列出全部
   dcs commit-msg <file>   commit-msg hook 用：要求 Decision-ID trailer
-  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决\n  dcs symbols <file>     该文件里可作为锚点的符号
+  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决\n  dcs symbols <file>     该文件里可作为锚点的符号\n  dcs init [--link]      把 Decisis 接进当前 git 仓库（合并配置，不覆盖）
 """
 from __future__ import annotations
 
@@ -154,6 +154,8 @@ def cmd_new(_args):
         raise SystemExit(f"{p.relative_to(root)} 已存在。记录不可覆盖 —— "
                          f"要修正内容请新建一条并填 supersedes")
     print(p.relative_to(root))
+    # 直接给出可粘贴的 trailer：凭记忆抄 26 位 ULID 是稳定的出错来源
+    print(f"Decision-ID: {data['id']}")
     return 0
 
 
@@ -648,11 +650,179 @@ def cmd_symbols(args):
     return 0
 
 
+# ── dcs init：把 Decisis 接进另一个仓库 ─────────────────────────────
+# 铁律：绝不覆盖目标仓库已有的配置。目标仓库大概率已经有 .claude/settings.json、
+# AGENTS.md、commit-msg hook —— 只做合并或跳过，永远不 clobber。
+
+AGENTS_SECTION = """
+## Decisis 判例库
+
+`.decisions/` 记录本项目已确立的约束、已验证的死路和设计决策，有强制力。
+
+1. **改任何文件之前**调用 MCP 工具 `before_change(path)`，或跑 `{dcs} why <path>`
+2. **提交必须带 `Decision-ID` trailer**，无设计决策写 `Decision-ID: none`
+3. 产生新决策时用 `{dcs} new` 起草（读 JSON），和代码放进同一个 PR
+4. `evidence` 不得为空；不写数值化置信度；已有记录只能 supersede/archive，不能改正文
+
+完整规则：`{dcs} --help`
+"""
+
+CURSOR_RULE = """---
+description: 本仓库的决策约束库 —— 改代码前必须查
+alwaysApply: true
+---
+
+改任何文件之前，先调用 MCP 工具 `before_change(path)`（server: decisis），
+或运行 `{dcs} why <path>`。提交必须带 `Decision-ID:` trailer。
+新决策用 `{dcs} new` 起草，evidence 不得为空，已有记录不可改正文。
+"""
+
+VENDOR_FILES = ["ledger.py", "decisis.py", "dcs", "ci_check_trailers.sh",
+                "hooks/claude_pretooluse.py", "hooks/commit-msg"]
+
+
+def _merge_json(path: Path, mutate) -> str:
+    """读-改-写，保留原有内容；文件不存在则新建。返回 created / updated / unchanged。"""
+    orig = {}
+    if path.exists():
+        try:
+            orig = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            raise SystemExit(f"{path} 不是合法 JSON，拒绝改写 —— 请先修复或手动配置")
+    before = json.dumps(orig, sort_keys=True)
+    data = mutate(orig)
+    if json.dumps(data, sort_keys=True) == before:
+        return "unchanged"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return "created" if not before or before == "{}" else "updated"
+
+
+def cmd_init(args):
+    """在当前 git 仓库里接入 Decisis。可重复执行，不会重复写入。"""
+    import shutil
+    import subprocess
+    link = "--link" in args
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        raise SystemExit("不在 git 仓库里 —— Decisis 的记录必须随代码进版本控制")
+    root = Path(top).resolve()
+    here = Path(__file__).resolve().parent          # 当前引擎所在目录
+    log = []
+
+    # 1. 数据目录
+    d = root / ".decisions"
+    log.append(("创建" if not d.exists() else "已存在", ".decisions/"))
+    d.mkdir(exist_ok=True)
+
+    # 2. 引擎：vendor（团队可用）或 link（本机试用）
+    if link:
+        engine = here
+        log.append(("链接", f"引擎 → {engine}（仅本机有效，队友 clone 后路径不存在）"))
+    else:
+        engine = root / "tools" / "decisis"
+        engine.mkdir(parents=True, exist_ok=True)
+        (engine / "hooks").mkdir(exist_ok=True)
+        n = 0
+        for rel in VENDOR_FILES:
+            src, dst = here / rel, engine / rel
+            if not src.exists():
+                continue
+            if not dst.exists() or dst.read_bytes() != src.read_bytes():
+                shutil.copy2(src, dst)
+                n += 1
+        for x in ("dcs", "ci_check_trailers.sh", "hooks/commit-msg"):
+            f = engine / x
+            if f.exists():
+                f.chmod(0o755)
+        log.append((f"复制 {n} 个文件" if n else "已是最新", f"引擎 → {engine.relative_to(root)}/"))
+
+    dcs_cmd = (f"python3 {engine.relative_to(root)}/decisis.py" if not link
+               else f"python3 {engine}/decisis.py")
+    hook_py = (f"$CLAUDE_PROJECT_DIR/{(engine.relative_to(root))}/hooks/claude_pretooluse.py"
+               if not link else f"{engine}/hooks/claude_pretooluse.py")
+    mcp_py = (str(engine.relative_to(root) / "mcp_server.py") if not link
+              else str(engine / "mcp_server.py"))
+    if not link:
+        src = here / "mcp_server.py"
+        if src.exists():
+            shutil.copy2(src, engine / "mcp_server.py")
+
+    # 3. Claude Code hook —— 合并进已有 settings.json
+    def add_hook(cfg):
+        hooks = cfg.setdefault("hooks", {})
+        pre = hooks.setdefault("PreToolUse", [])
+        if any("decisis" in json.dumps(e) or "claude_pretooluse" in json.dumps(e) for e in pre):
+            return cfg
+        pre.append({"matcher": "Edit|Write|MultiEdit|NotebookEdit",
+                    "hooks": [{"type": "command", "command": f'python3 "{hook_py}"'}]})
+        return cfg
+    log.append((_merge_json(root / ".claude" / "settings.json", add_hook), ".claude/settings.json"))
+
+    # 4. MCP
+    def add_mcp(cfg):
+        srv = cfg.setdefault("mcpServers", {})
+        srv.setdefault("decisis", {"command": "python3", "args": [mcp_py]})
+        return cfg
+    log.append((_merge_json(root / ".mcp.json", add_mcp), ".mcp.json"))
+
+    # 5. AGENTS.md —— 追加而非覆盖
+    a = root / "AGENTS.md"
+    body = a.read_text(encoding="utf-8") if a.exists() else ""
+    if "Decisis 判例库" in body:
+        log.append(("已存在", "AGENTS.md"))
+    else:
+        a.write_text(body.rstrip("\n") + "\n" + AGENTS_SECTION.format(dcs=dcs_cmd)
+                     if body else AGENTS_SECTION.format(dcs=dcs_cmd).lstrip("\n"),
+                     encoding="utf-8")
+        log.append(("追加" if body else "创建", "AGENTS.md"))
+
+    # 6. Cursor rules
+    cr = root / ".cursor" / "rules" / "decisis.mdc"
+    if cr.exists():
+        log.append(("已存在", ".cursor/rules/decisis.mdc"))
+    else:
+        cr.parent.mkdir(parents=True, exist_ok=True)
+        cr.write_text(CURSOR_RULE.format(dcs=dcs_cmd), encoding="utf-8")
+        log.append(("创建", ".cursor/rules/decisis.mdc"))
+
+    # 7. .gitignore
+    gi = root / ".gitignore"
+    cur = gi.read_text(encoding="utf-8") if gi.exists() else ""
+    if ".decisions/.hits.jsonl" in cur:
+        log.append(("已存在", ".gitignore"))
+    else:
+        gi.write_text(cur.rstrip("\n") + "\n.decisions/.hits.jsonl\n" if cur
+                      else ".decisions/.hits.jsonl\n", encoding="utf-8")
+        log.append(("追加", ".gitignore"))
+
+    # 8. commit-msg hook —— 已有则绝不覆盖
+    gh = root / ".git" / "hooks" / "commit-msg"
+    if gh.exists() and "decisis" not in gh.read_text(encoding="utf-8", errors="ignore"):
+        log.append(("跳过", f"{gh.relative_to(root)} 已存在且非 Decisis —— "
+                            f"请手动把 `{dcs_cmd} commit-msg \"$1\"` 加进去"))
+    else:
+        gh.parent.mkdir(parents=True, exist_ok=True)
+        gh.write_text(f'#!/bin/sh\nexec {dcs_cmd} commit-msg "$1"\n', encoding="utf-8")
+        gh.chmod(0o755)
+        log.append(("安装", ".git/hooks/commit-msg"))
+
+    w = max(len(a) for a, _ in log)
+    for act, what in log:
+        print(f"  {act:<{w}}  {what}")
+    print(f"\nCodex：把下面几行加进 ~/.codex/config.toml")
+    print(f'  [mcp_servers.decisis]\n  command = "python3"\n  args = ["{root / mcp_py}"]')
+    print(f"\n下一步：{dcs_cmd} check     然后用 {dcs_cmd} new 记第一条决策")
+    return 0
+
+
 CMDS = {"why": cmd_why, "constraints": cmd_constraints, "new": cmd_new, "check": cmd_check,
         "stats": cmd_stats, "list": cmd_list, "commit-msg": cmd_commit_msg, "doctor": cmd_doctor,
         "conflicts": cmd_conflicts, "adjudicate": cmd_adjudicate, "vocab": cmd_vocab,
         "archive": cmd_archive, "unarchive": cmd_unarchive, "stale": cmd_stale,
-        "history": cmd_history, "symbols": cmd_symbols}
+        "history": cmd_history, "symbols": cmd_symbols, "init": cmd_init}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
