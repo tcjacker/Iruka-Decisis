@@ -11,9 +11,13 @@
 
 2. **提交时必须带 `Decision-ID` trailer**，否则 commit-msg hook 会拒绝：
    ```
-   Decision-ID: none          # 纯机械改动：格式化 / rename / 依赖升级
-   Decision-ID: 01M0N3ZE...   # 有设计决策，引用已有或新建的记录
+   Decision-ID: none          # 与任何已记录决策都无关：格式化 / rename / 依赖升级
+   Decision-ID: 01M0N3ZE...   # 新建的决策，或【本次改动在执行的已有决策】
    ```
+   **`none` 只用于和任何记录都无关的改动。** 修 bug、补校验、实现某条记录要求的行为时，
+   引用那条记录的 id —— 哪怕你没有新建记录。写成 `none` 会切断反向链路：
+   从 commit 能查到决策，但从决策查不到「它到底被哪些改动执行过」。
+   用 `dcs history <id>` 可以看一条记录被哪些提交引用过。
 
 3. **产生了新的设计决策时**，起草一条记录（人不写 TOML，你来写）：
    ```

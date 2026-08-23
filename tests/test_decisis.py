@@ -244,6 +244,19 @@ class TestCITrailers(unittest.TestCase):
                            cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, "显式 tip 未被尊重：" + r.stdout + r.stderr)
 
+    def test_citing_commits_found(self):
+        """反向可追溯：从一条记录查出引用了它的提交。"""
+        rid = L.ulid()
+        (self.root / "f.txt").write_text("x"); self._git("add", "-A")
+        self._git("commit", "-q", "-m", f"work\n\nDecision-ID: {rid}")
+        (self.root / "g.txt").write_text("y"); self._git("add", "-A")
+        self._git("commit", "-q", "-m", "unrelated\n\nDecision-ID: none")
+        rows = L.citing_commits(self.root, rid)
+        self.assertEqual([s for _, s in rows], ["work"])
+        self.assertEqual(L.citing_commits(self.root, L.ulid()), [])
+        self.assertEqual(L.citing_commits(self.root, "../../etc"), [],
+                         "非 ULID 不应被拼进 git grep")
+
     def test_plain_commit_with_trailer_passes(self):
         (self.root / "f.txt").write_text("x"); self._git("add", "-A")
         self._git("commit", "-q", "-m", "work\n\nDecision-ID: none")

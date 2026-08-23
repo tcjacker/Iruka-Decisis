@@ -564,3 +564,28 @@ def symbols_are_inert(rec: dict, files: list[str]) -> bool:
                and resolvable(f):
                 return False
     return True
+
+
+def citing_commits(root: Path, rid: str, limit: int = 40) -> list[tuple[str, str]]:
+    """哪些提交在 Decision-ID trailer 里引用了这条记录。
+
+    反向可追溯性：从 commit 查决策一直可行，但如果实现都写 Decision-ID: none，
+    就无法从一条决策反查它究竟被哪些改动执行过 —— 对一个专做决策溯源的系统，那是个洞。
+    """
+    import subprocess
+    if not is_ulid(rid):
+        return []
+    try:
+        out = subprocess.run(
+            ["git", "log", f"-{limit}", "--format=%h\x1f%s", f"--grep=Decision-ID:.*{rid}"],
+            cwd=root, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if out.returncode != 0:
+        return []
+    rows = []
+    for ln in out.stdout.splitlines():
+        if "\x1f" in ln:
+            h, _, subj = ln.partition("\x1f")
+            rows.append((h, subj))
+    return rows

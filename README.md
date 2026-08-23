@@ -96,7 +96,7 @@ dcs adjudicate A B V 理由   裁决一对冲突
 dcs vocab               在用的 claim subject / predicate
 dcs stale [--days=N]    归档候选
 dcs archive <id> 理由    冷藏 · unarchive <id> 理由 召回
-dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决
+dcs history <id>        完整生命周期：状态迁移事件 + 引用它的提交 + 参与过的裁决
 dcs symbols <file>      该文件里可作为锚点的符号
 ```
 
