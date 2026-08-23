@@ -65,6 +65,8 @@ dcs adjudicate <A> <B> contradiction "理由"          # 确认是真冲突 → 
 
 ## 命令速查
 
+> 下面的 `dcs` 需要先跑 `sh tools/install.sh` 链接进 PATH。未安装时用 `python3 tools/decisis.py <命令>` 等价替代。
+
 ```
 dcs why <path>          这块为什么这么写
 dcs constraints <path>  只出硬约束（带 1KB 上限）

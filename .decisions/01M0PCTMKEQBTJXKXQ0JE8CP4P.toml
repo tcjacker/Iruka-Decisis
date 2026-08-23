@@ -1,0 +1,21 @@
+id = "01M0PCTMKEQBTJXKXQ0JE8CP4P"
+kind = "decision"
+title = "Codex 的自愿查询路径实测有效，但不构成保证"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/verification/2026-08-23-codex-mcp.md"]
+uncertainty = ["样本只有两轮，且提示词都是单一明确任务；长会话、上下文紧张时的调用率未测", "Cursor 端仍未测"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "用实测数据替换「Codex 可能不调」这个未经验证的预期"
+invalidates_when = ["Codex 提供 pre-edit 拦截点，届时应升级为强制路径", "后续观察到实际调用率显著下降"]
+
+[decision]
+chose = "文档保留「自愿 / 无保证」的结构性表述，但补上实测结果：两轮测试（一轮违反约束、一轮对照）Codex 均主动调用 before_change，且能区分二者"
+rejected = ["据此把 Codex 也标为「强制注入」—— 两轮成功不等于任何轮次都会调用，结构性差异未变", "继续沿用未经验证的「可能不调」表述"]
+
+[anchor]
+paths = ["README.md", "AGENTS.md", "docs/verification/*.md"]
+symbols = []

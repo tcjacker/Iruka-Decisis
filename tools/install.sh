@@ -4,6 +4,16 @@ set -e
 ROOT=$(git rev-parse --show-toplevel)
 ln -sf ../../tools/hooks/commit-msg "$ROOT/.git/hooks/commit-msg"
 echo "已安装 commit-msg hook"
+
+# 把 dcs 链接进 PATH —— 文档通篇用 dcs，不链接的话 agent 会拿到 command not found
+for D in /usr/local/bin "$HOME/.local/bin"; do
+  if [ -d "$D" ] && [ -w "$D" ]; then
+    ln -sf "$ROOT/tools/dcs" "$D/dcs" && echo "已链接 dcs → $D/dcs" && LINKED=1 && break
+  fi
+done
+[ -z "$LINKED" ] && echo "未能自动链接 dcs（无可写目录）。手动执行：
+  ln -s \"$ROOT/tools/dcs\" /usr/local/bin/dcs
+或直接用 python3 $ROOT/tools/decisis.py <命令>"
 echo
 echo "Codex:  MCP 需在 ~/.codex/config.toml 加："
 echo '  [mcp_servers.decisis]'
