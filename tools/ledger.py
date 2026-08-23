@@ -416,9 +416,113 @@ def load_state(root: Path) -> list[dict]:
 # README 承诺的 ⚠ 标记在唯一有强制力的路径上根本没发生。
 # 收成一个函数，让调用方没有机会漏掉任何一步。
 # ══════════════════════════════════════════════════════════════════
-def injection_for(root: Path, relpath: str,
-                  budget: int = INJECT_BUDGET) -> tuple[str, list[tuple[dict, str]]]:
+def injection_for(root: Path, relpath: str, budget: int = INJECT_BUDGET,
+                  region: str | None = None) -> tuple[str, list[tuple[dict, str]]]:
+    """region 为本次改动的原文片段（Edit 的 old_string）。给了就按符号收窄，
+    给不了或解析不出就退回文件级 —— fail open。"""
     recs = active(load_state(root))
-    hits = match(recs, relpath)
+    touched = touched_symbols(root, relpath, region)
+    hits = [(r, g) for r, g in match(recs, relpath) if symbol_applies(r, touched)]
     cids = conflicting_ids(open_conflicts(recs, all_files(root), load_verdicts(root)))
     return render_injection(hits, budget, conflict_ids=cids), hits
+
+
+# ══════════════════════════════════════════════════════════════════
+# 符号级锚点
+#
+# 文件级 path glob 的代价实测过：改一行 docstring 也会收到该文件的全部约束，
+# 而本系统的第一性原理恰恰是省注意力预算。symbols 让约束能收窄到函数/类。
+#
+# 两条铁律：
+#   1. fail open —— 符号无法确定性解析时退回文件级、显示全部。
+#      漏掉一条约束远比多显示几条噪音危险。
+#   2. 只允许在能确定性解析的文件上声明 symbols。否则锚点不可证伪，
+#      正是 refutation 01M0N3ZED36X5JH2YWBPBGFG41 所禁止的。
+# ══════════════════════════════════════════════════════════════════
+import ast  # noqa: E402
+
+RESOLVABLE_SUFFIXES = (".py",)      # 有标准库解析器的语言
+
+
+def resolvable(relpath: str) -> bool:
+    return relpath.endswith(RESOLVABLE_SUFFIXES)
+
+
+def symbol_index(root: Path, relpath: str) -> dict[str, tuple[int, int]] | None:
+    """{qualname: (起始行, 结束行)}。无法确定性解析时返回 None。"""
+    if not resolvable(relpath):
+        return None
+    p = root / relpath
+    try:
+        src = p.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return None
+    out: dict[str, tuple[int, int]] = {}
+
+    def walk(node, prefix=""):
+        for ch in ast.iter_child_nodes(node):
+            if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                q = prefix + ch.name
+                out[q] = (ch.lineno, getattr(ch, "end_lineno", None) or ch.lineno)
+                walk(ch, q + ".")
+    walk(tree)
+    return out
+
+
+def touched_symbols(root: Path, relpath: str, region: str | None) -> set[str] | None:
+    """本次改动落在哪些符号上。返回 None 表示无法判定 —— 调用方必须按 fail open 处理。"""
+    idx = symbol_index(root, relpath)
+    if idx is None or not region:
+        return None                       # 不可解析 / 整文件写入
+    try:
+        src = (root / relpath).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    pos = src.find(region)
+    if pos < 0:
+        return None                       # 定位不到改动区域
+    start = src.count("\n", 0, pos) + 1
+    end = start + region.count("\n")
+    return {q for q, (a, b) in idx.items() if not (b < start or a > end)}
+
+
+def symbol_applies(rec: dict, touched: set[str] | None) -> bool:
+    """记录是否适用于本次改动。symbols 为空 = 整文件级，永远适用。"""
+    syms = (rec.get("anchor", {}) or {}).get("symbols") or []
+    if not syms or not touched:
+        # touched 为 None（无法解析）或空集合（改动落在模块级，通常是新增代码）
+        # 都必须 fail open。新增函数时把约束全部过滤掉，是最危险的方向。
+        return True
+    return any(s in touched for s in syms)
+
+
+def unresolved_symbols(root: Path, rec: dict, files: list[str]) -> list[str]:
+    """声明了但在任何锚定文件里都找不到的符号 —— 锚已腐烂。"""
+    syms = (rec.get("anchor", {}) or {}).get("symbols") or []
+    if not syms:
+        return []
+    seen: set[str] = set()
+    for g in (rec.get("anchor", {}) or {}).get("paths", []):
+        for f in files:
+            if fnmatch.fnmatch(f, g) or fnmatch.fnmatch(f, g.rstrip("/*") + "/*"):
+                idx = symbol_index(root, f)
+                if idx:
+                    seen |= set(idx)
+    return [s for s in syms if s not in seen]
+
+
+def symbols_are_inert(rec: dict, files: list[str]) -> bool:
+    """声明了 symbols，却没有任何一个可解析的锚定文件 —— 这些 symbols 永远起不了作用。
+
+    注意不是「凡锚到不可解析文件就报错」：一条记录同时锚 .decisions/*.toml（数据）和
+    tools/x.py（代码）是完全正常的，symbols 只在可解析的那部分收窄，其余 fail open。
+    """
+    if not ((rec.get("anchor", {}) or {}).get("symbols") or []):
+        return False
+    for g in (rec.get("anchor", {}) or {}).get("paths", []):
+        for f in files:
+            if (fnmatch.fnmatch(f, g) or fnmatch.fnmatch(f, g.rstrip("/*") + "/*")) \
+               and resolvable(f):
+                return False
+    return True

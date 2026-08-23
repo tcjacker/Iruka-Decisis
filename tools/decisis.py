@@ -8,7 +8,7 @@
   dcs stats               命中排行 + 冷记录（周会 review 用）
   dcs list                列出全部
   dcs commit-msg <file>   commit-msg hook 用：要求 Decision-ID trailer
-  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决
+  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决\n  dcs symbols <file>     该文件里可作为锚点的符号
 """
 from __future__ import annotations
 
@@ -68,9 +68,15 @@ def cmd_why(args):
     if not args:
         raise SystemExit("用法: dcs why <path>")
     root = L.require_root()
-    rel = _rel(root, args[0])
+    target, _, sym = args[0].partition(":")
+    rel = _rel(root, target)
     allrecs = L.load_state(root)
     hits = L.match(L.active(allrecs), rel)
+    if sym:
+        idx = L.symbol_index(root, rel) or {}
+        if sym not in idx:
+            raise SystemExit(f"{rel} 里没有符号 {sym!r}（用 dcs symbols {rel} 查看）")
+        hits = [(r, g) for r, g in hits if L.symbol_applies(r, {sym})]
     arch = L.match(L.archived(allrecs), rel)
     L.log_hits(root, rel, hits, "cli")
     if not hits and not arch:
@@ -176,6 +182,15 @@ def cmd_check(args):
         if not paths and not a.get("allow_unresolved"):
             errors.append(f"{f}: anchor.paths 为空（确实与路径无关请显式写 allow_unresolved = true）")
         if r.get("status") == "active":
+            # 符号锚点必须可证伪：只能声明在能确定性解析符号的文件上
+            if L.symbols_are_inert(r, files):
+                errors.append(f"{f}: 声明了 symbols 但没有任何可解析的锚定文件"
+                              f"（只支持 {'/'.join(L.RESOLVABLE_SUFFIXES)}）—— 这些 symbols "
+                              f"永远不会生效，等于不可证伪的锚点。删掉 symbols 或补一个代码文件锚点")
+            for sym in L.unresolved_symbols(root, r, files):
+                errors.append(f"{f}: 符号 {sym!r} 在任何锚定文件里都找不到 —— 锚已腐烂。"
+                              f"若它约束的代码已删除，用 dcs archive {r['id']} 归档；"
+                              f"若只是重命名，同步更新 anchor.symbols")
             for g in paths:
                 if not L.glob_resolves(root, g, files):
                     msg = (f"{f}: anchor '{g}' 匹配不到任何文件 —— 锚已腐烂。"
@@ -599,11 +614,28 @@ def cmd_history(args):
     return 0
 
 
+def cmd_symbols(args):
+    """列出某个文件里可作为锚点的符号 —— 写 anchor.symbols 前先看这里。"""
+    if not args:
+        raise SystemExit("用法: dcs symbols <file>")
+    root = L.require_root()
+    rel = _rel(root, args[0])
+    idx = L.symbol_index(root, rel)
+    if idx is None:
+        print(f"{rel}: 无法确定性解析符号（只支持 {'/'.join(L.RESOLVABLE_SUFFIXES)}）。")
+        print("这类文件只能用 path 级锚点 —— 声明 symbols 会被 dcs check 拒绝。")
+        return 0
+    print(f"{rel} —— {len(idx)} 个可锚定符号\n")
+    for q, (a, b) in sorted(idx.items(), key=lambda kv: kv[1][0]):
+        print(f"  {a:>5}-{b:<5}  {q}")
+    return 0
+
+
 CMDS = {"why": cmd_why, "constraints": cmd_constraints, "new": cmd_new, "check": cmd_check,
         "stats": cmd_stats, "list": cmd_list, "commit-msg": cmd_commit_msg, "doctor": cmd_doctor,
         "conflicts": cmd_conflicts, "adjudicate": cmd_adjudicate, "vocab": cmd_vocab,
         "archive": cmd_archive, "unarchive": cmd_unarchive, "stale": cmd_stale,
-        "history": cmd_history}
+        "history": cmd_history, "symbols": cmd_symbols}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):

@@ -18,4 +18,4 @@ rejected = ["注入全部命中记录", "按 token 数动态放宽"]
 
 [anchor]
 paths = ["tools/ledger.py"]
-symbols = []
+symbols = ["render_injection", "injection_for"]

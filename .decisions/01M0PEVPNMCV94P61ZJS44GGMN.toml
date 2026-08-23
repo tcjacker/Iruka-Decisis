@@ -1,0 +1,21 @@
+id = "01M0PEVPNMCV94P61ZJS44GGMN"
+kind = "decision"
+title = "符号级锚点：按改动区域收窄注入，不确定时一律 fail open"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/verification/2026-08-23-symbol-anchors.md", "tools/ledger.py"]
+uncertainty = ["只支持 .py（标准库有 ast）；其他语言仍是文件级", "新增函数靠 fail open 兜住而非精确匹配", "收窄哪些 hot 记录靠人判断，没有客观标准"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "文件级锚点让每次注入都掺无关约束，直接违背「省注意力预算」这个第一性原理"
+invalidates_when = ["支持的语言扩展到需要非标准库解析器时，需重新评估可证伪性", "实测显示 fail open 的比例过高导致收窄形同虚设"]
+
+[decision]
+chose = "anchor.symbols 非空时只在改动落到这些符号上才生效；改动区域取自 Edit 的 old_string，用标准库 ast 解析。无法解析 / 定位不到 / 交集为空（模块级新增）一律退回文件级"
+rejected = ["用正则匹配 def/function/class 支持更多语言 —— 边界不准会导致约束被静默漏掉，比噪音危险得多", "交集为空时过滤掉约束 —— 新增函数时反而看不到约束，是最危险的方向", "收窄全部 hot 层记录 —— 泛化的原则性约束收窄后会在最需要时缺席"]
+
+[anchor]
+paths = ["tools/ledger.py"]
+symbols = ["symbol_index", "touched_symbols", "symbol_applies", "resolvable", "unresolved_symbols", "symbols_are_inert", "injection_for"]

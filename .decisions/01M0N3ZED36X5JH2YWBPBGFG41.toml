@@ -18,7 +18,7 @@ rejected = ["「负责 NPC 记忆持久化的那个函数」这类语义锚作�
 
 [anchor]
 paths = ["tools/ledger.py"]
-symbols = []
+symbols = ["anchor_hit", "match", "resolvable", "symbol_index", "touched_symbols", "symbol_applies", "unresolved_symbols", "symbols_are_inert"]
 
 [[claim]]
 subject = "anchor"

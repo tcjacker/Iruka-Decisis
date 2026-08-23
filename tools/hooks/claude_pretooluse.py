@@ -25,7 +25,14 @@ def main() -> None:
     if payload.get("tool_name") not in WATCHED:
         sys.exit(0)
 
-    fp = (payload.get("tool_input") or {}).get("file_path") or ""
+    ti = payload.get("tool_input") or {}
+    fp = ti.get("file_path") or ""
+    # Edit 的 old_string 就是被改动的区域，据此把约束收窄到具体符号。
+    # Write（整文件替换）与解析失败一律退回文件级。
+    region = ti.get("old_string")
+    if not region and isinstance(ti.get("edits"), list):
+        parts = [e.get("old_string", "") for e in ti["edits"] if isinstance(e, dict)]
+        region = parts[0] if len(parts) == 1 else None   # 多段改动不做收窄
     root = L.repo_root(str(Path(fp).parent) if fp else None) or L.repo_root()
     if not (root and fp):
         sys.exit(0)
@@ -34,7 +41,7 @@ def main() -> None:
     except ValueError:
         sys.exit(0)
 
-    text, hits = L.injection_for(root, rel)   # 硬上限 + 冲突标记都在这里
+    text, hits = L.injection_for(root, rel, region=region)  # 预算 + 冲突标记 + 符号收窄
     if not text:
         sys.exit(0)
     L.log_hits(root, rel, [h for h in hits if h[0].get("kind") in L.HOT], "claude:pretooluse")

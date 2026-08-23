@@ -18,7 +18,7 @@ rejected = ["单个 decisions.yaml 汇总文件（每次并行都合并冲突，
 
 [anchor]
 paths = [".decisions/*.toml", "tools/ledger.py"]
-symbols = []
+symbols = ["ulid", "load_all", "load_events", "apply_events", "load_verdicts"]
 
 [[claim]]
 subject = "decision-record"

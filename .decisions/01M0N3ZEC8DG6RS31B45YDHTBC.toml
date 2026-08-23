@@ -18,7 +18,7 @@ rejected = ["confidence: 0.72 这类数值自评"]
 
 [anchor]
 paths = [".decisions/*.toml", "tools/decisis.py"]
-symbols = []
+symbols = ["to_toml", "cmd_new", "cmd_check"]
 
 [[claim]]
 subject = "decision-record"

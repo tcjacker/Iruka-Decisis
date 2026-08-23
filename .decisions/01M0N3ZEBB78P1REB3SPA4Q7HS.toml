@@ -18,7 +18,7 @@ rejected = ["让人手写 TOML/YAML", "提供 web 表单（内部工具不值得
 
 [anchor]
 paths = ["tools/decisis.py", ".decisions/*.toml"]
-symbols = []
+symbols = ["to_toml", "cmd_new"]
 
 [[claim]]
 subject = "decision-record"
