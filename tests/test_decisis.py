@@ -200,6 +200,19 @@ class TestCITrailers(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, "merge commit 缺 trailer 却通过了闸门")
         self.assertIn("merge commit", r.stdout + r.stderr)
 
+    def test_tip_argument_excludes_later_commits(self):
+        """pull_request 事件必须能把 GitHub 合成的 merge commit 排除在检查范围外。"""
+        (self.root / "f.txt").write_text("x"); self._git("add", "-A")
+        self._git("commit", "-q", "-m", "good\n\nDecision-ID: none")
+        good = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root,
+                              capture_output=True, text=True).stdout.strip()
+        (self.root / "g.txt").write_text("y"); self._git("add", "-A")
+        self._git("commit", "-q", "-m", "无 trailer 的提交，应被 tip 排除在外")
+        self.assertNotEqual(self._run().returncode, 0)          # 默认 tip=HEAD → 抓到
+        r = subprocess.run(["sh", "tools/ci_check_trailers.sh", self.base, good],
+                           cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, "显式 tip 未被尊重：" + r.stdout + r.stderr)
+
     def test_plain_commit_with_trailer_passes(self):
         (self.root / "f.txt").write_text("x"); self._git("add", "-A")
         self._git("commit", "-q", "-m", "work\n\nDecision-ID: none")
