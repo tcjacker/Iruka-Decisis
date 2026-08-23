@@ -62,9 +62,9 @@ Decision 永远为真所以永远不过期，这正是 ADR 仓库最终变成坟
 
 | | 编辑前强制注入 | MCP 自愿查询 | commit/CI 硬闸门 |
 |---|---|---|---|
-| Claude Code | ✅ PreToolUse hook | ✅ | ✅ |
-| Codex | ❌ 无等价 hook | ✅ + AGENTS.md 提示（[实测会调](docs/verification/2026-08-23-codex-mcp.md)） | ✅ |
-| Cursor | ❌ 无等价 hook | ✅ + rules 提示 | ✅ |
+| Claude Code | ✅ PreToolUse hook | ✅ CLI `dcs before-change` | ✅ |
+| Codex | ❌ 无等价 hook | ✅ CLI + skill 提示（[实测会调](docs/verification/2026-08-23-codex-mcp.md)） | ✅ |
+| Cursor | ❌ 无等价 hook | ✅ CLI + rules 提示 | ✅ |
 
 所以**真正的保证在 commit-msg hook + CI**（三端必经），编辑前注入是 Claude Code 上的额外增益。
 
@@ -82,6 +82,16 @@ sh tools/install.sh
 ```
 
 Claude Code hook 与 `.mcp.json` 随 repo 提交，clone 即生效。Codex 需手动加 MCP（install.sh 会打印配置）。
+
+## 作为插件安装（Claude Code / Codex）
+
+```
+/plugin marketplace add tcjacker/Iruka-Decisis
+/plugin install decisis
+```
+
+插件带 **hook**（编辑前强制注入，Claude Code）和 **skill**（查询与记录规则，Claude Code / Codex）。
+装完把 `dcs` 链进 PATH：`sh tools/install.sh`。目标仓库那边只需要 `.decisions/`。
 
 ## 接入另一个仓库
 
@@ -114,6 +124,7 @@ dcs adjudicate A B V 理由   裁决一对冲突
 dcs vocab               在用的 claim subject / predicate
 dcs stale [--days=N]    归档候选
 dcs archive <id> 理由    冷藏 · unarchive <id> 理由 召回
+dcs before-change <p>   编辑前必调：这个文件受什么约束（agent 用）
 dcs history <id>        完整生命周期：状态迁移事件 + 引用它的提交 + 参与过的裁决
 dcs symbols <file>      该文件里可作为锚点的符号
 ```
@@ -162,6 +173,19 @@ symbols = ["render_injection", "injection_for"]   # 留空 = 整个文件
 
 `dcs stale` 给出客观的归档候选信号——锚点全部腐烂、或创建超过 60 天且从未被任何检索命中——
 但**不自动归档**，判断权留给周会。
+
+## 关于 MCP
+
+**agent 的主访问路径是 CLI，不是 MCP。** `dcs before-change <path>` 和 MCP 的
+`before_change` 返回同样的内容，因为二者调用的是 `ledger.py` 里同一批函数——
+MCP 层没有新增任何能力，却贡献了接入过程中最大的两处摩擦（Codex / Cursor 手写配置）
+和一类进程模型 bug（server 的 cwd 决定它读哪个仓库的账本）。
+
+`tools/mcp_server.py` 仍保留，但不进插件、不进 `dcs init` 默认路径。需要时：
+
+```
+dcs init --with-mcp
+```
 
 ## 矛盾检测
 

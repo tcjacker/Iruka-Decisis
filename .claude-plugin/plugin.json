@@ -1,0 +1,12 @@
+{
+  "name": "decisis",
+  "description": "判例式决策上下文层：编辑前把该文件已确立的约束和已验证的死路强制注入 agent 的 context，提交时校验 Decision-ID。Git 记录世界发生了什么变化，Decisis 记录为什么必须这样变。",
+  "version": "0.1.0",
+  "author": { "name": "tcjacker" },
+  "homepage": "https://github.com/tcjacker/Iruka-Decisis",
+  "repository": "https://github.com/tcjacker/Iruka-Decisis",
+  "license": "Apache-2.0",
+  "keywords": ["decision-records", "architecture", "guardrails", "provenance", "adr"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}

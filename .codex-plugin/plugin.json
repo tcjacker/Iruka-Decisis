@@ -1,0 +1,12 @@
+{
+  "name": "decisis",
+  "version": "0.1.0",
+  "description": "判例式决策上下文层：改代码前先查这个文件受什么约束、哪些方案已被验证行不通。",
+  "author": { "name": "tcjacker" },
+  "homepage": "https://github.com/tcjacker/Iruka-Decisis",
+  "repository": "https://github.com/tcjacker/Iruka-Decisis",
+  "license": "Apache-2.0",
+  "keywords": ["decision-records", "guardrails", "adr"],
+  "skills": "./skills/",
+  "interface": { "displayName": "Decisis 判例" }
+}

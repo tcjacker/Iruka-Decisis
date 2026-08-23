@@ -1,0 +1,21 @@
+id = "01M0QM9B4QSQP3E1D6PRHWHXT8"
+kind = "decision"
+title = "agent 通过 CLI 访问账本，MCP 降级为可选"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/verification/2026-08-23-codex-mcp.md", "skills/decisis/SKILL.md", "tests/test_decisis.py"]
+uncertainty = ["失去 MCP 工具清单里的自动曝光；Codex/Cursor 端能否在只有 skill 提示的情况下保持调用率，需要重测", "插件装好后 dcs 是否在 PATH 上，仍需一次性设置"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "MCP 只是 CLI 的薄包装，却贡献了接入过程中最大的两处摩擦（Codex/Cursor 手写配置）和一类进程模型 bug"
+invalidates_when = ["出现只能通过 MCP 接入、无法执行 shell 的客户端", "实测显示 agent 在 CLI 路径下的调用率显著低于 MCP"]
+
+[decision]
+chose = "以 dcs before-change / why 为 agent 的主访问路径，随插件 skill 分发；mcp_server.py 保留在仓库但不进插件、不进 dcs init 默认路径，需 --with-mcp 才装"
+rejected = ["继续以 MCP 为主路径 —— 121 行全部转调 ledger 同一批函数，协议层没有新增能力，却带来配置摩擦与 cwd 解析歧义", "直接删掉 mcp_server.py —— 已写好也测过，将来可能有只说 MCP 的客户端", "让 skill 里写死插件绝对路径 —— 路径丑且不稳，改用 dcs 在 PATH 上"]
+
+[anchor]
+paths = ["tools/decisis.py", "skills/decisis/SKILL.md", "hooks/hooks.json"]
+symbols = ["cmd_before_change", "cmd_init"]
