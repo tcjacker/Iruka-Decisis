@@ -30,6 +30,8 @@ def main() -> None:
     # Edit 的 old_string 就是被改动的区域，据此把约束收窄到具体符号。
     # Write（整文件替换）与解析失败一律退回文件级。
     region = ti.get("old_string")
+    if ti.get("replace_all"):
+        region = None            # 明确的多处替换，无单一改动区域 → fail open
     if not region and isinstance(ti.get("edits"), list):
         parts = [e.get("old_string", "") for e in ti["edits"] if isinstance(e, dict)]
         region = parts[0] if len(parts) == 1 else None   # 多段改动不做收窄

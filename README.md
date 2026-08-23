@@ -165,12 +165,23 @@ symbols = ["render_injection", "injection_for"]   # 留空 = 整个文件
 冲突还会反向影响注入：命中路径上存在未裁决冲突时，hook 注入的文本会给双方打 ⚠ 并把它们排到最前
 —— 给 agent 塞两条互相矛盾的法律而不告知，比不塞更糟。
 
+## 测试
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+标准库 unittest，零依赖，已接进 CI。**只为真实发生过的缺陷写用例**——
+`dcs new` 的写入安全边界、重复编辑区域的 fail open、嵌套符号查询、merge commit 的 trailer 校验、
+按字节而非字符的注入预算。不追覆盖率。
+
 ## 硬性规则（`dcs check` 会强制）
 
 1. `evidence` 不得为空 —— 无外部证据的 rationale 不予登记（反幻觉闸门）
 2. 记录 append-only —— 演化用 `supersedes`，不原地改
 3. 锚点必须解析得到真实文件 —— 匹配不到即报错（锚腐烂检测）
 4. 不写数值化自评置信度 —— 不确定的写进 `uncertainty`
+5. 记录 id 由系统生成（26 位 ULID），创建独占，**绝不覆盖已有记录**
 
 ## 怎么判断它活着
 

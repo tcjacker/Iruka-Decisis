@@ -20,14 +20,23 @@ else
   RANGE="$BASE..HEAD"
 fi
 
-SHAS=$(git log --format=%H --no-merges $RANGE)
-[ -z "$SHAS" ] && { echo "范围内没有非合并提交，跳过"; exit 0; }
+# 不跳过 merge commit：冲突解决的改动只存在于 merge commit 本身，
+# 跳过它等于给绕过闸门留了一条门缝。
+SHAS=$(git log --format=%H $RANGE)
+[ -z "$SHAS" ] && { echo "范围内没有提交，跳过"; exit 0; }
 
+MSGFILE=$(mktemp -t decisis-msg)
+trap 'rm -f "$MSGFILE"' EXIT
 FAIL=0
 for sha in $SHAS; do
-  git log -1 --format=%B "$sha" > /tmp/decisis-msg
-  if ! python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg /tmp/decisis-msg; then
+  git log -1 --format=%B "$sha" > "$MSGFILE"
+  if ! python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg "$MSGFILE"; then
     echo "  ↑ 提交 $(git log -1 --format='%h %s' $sha)"
+    if [ "$(git rev-list --parents -n1 $sha | wc -w)" -gt 2 ]; then
+      echo "     这是一个 merge commit。两种解法："
+      echo "       a) 改用线性历史（squash / rebase merge），仓库层面开启 required_linear_history"
+      echo "       b) 合并时手写 message 并带上 Decision-ID（无设计决策写 none）"
+    fi
     FAIL=1
   fi
 done

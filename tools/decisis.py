@@ -76,7 +76,7 @@ def cmd_why(args):
         idx = L.symbol_index(root, rel) or {}
         if sym not in idx:
             raise SystemExit(f"{rel} 里没有符号 {sym!r}（用 dcs symbols {rel} 查看）")
-        hits = [(r, g) for r, g in hits if L.symbol_applies(r, {sym})]
+        hits = [(r, g) for r, g in hits if L.symbol_applies(r, L.with_ancestors(sym))]
     arch = L.match(L.archived(allrecs), rel)
     L.log_hits(root, rel, hits, "cli")
     if not hits and not arch:
@@ -140,8 +140,19 @@ def cmd_new(_args):
             raise SystemExit(f"缺少必填字段: {f}")
     if data["kind"] not in L.KINDS:
         raise SystemExit(f"kind 必须是 {L.KINDS} 之一")
-    p = root / ".decisions" / f"{data['id']}.toml"
-    p.write_text(to_toml(data), encoding="utf-8")
+    if not L.is_ulid(data["id"]):
+        raise SystemExit(f"id 必须是 26 位 ULID，实际 {data['id']!r}。"
+                         f"不要自己指定 id —— 省略该字段由 dcs 生成")
+    d = (root / ".decisions").resolve()
+    p = (d / f"{data['id']}.toml").resolve()
+    if p.parent != d:                      # ULID 字符集已排除穿越，这里是双保险
+        raise SystemExit("id 解析后落在 .decisions/ 之外，拒绝写入")
+    try:
+        with p.open("x", encoding="utf-8") as fh:   # 独占创建：绝不覆盖已有判例
+            fh.write(to_toml(data))
+    except FileExistsError:
+        raise SystemExit(f"{p.relative_to(root)} 已存在。记录不可覆盖 —— "
+                         f"要修正内容请新建一条并填 supersedes")
     print(p.relative_to(root))
     return 0
 

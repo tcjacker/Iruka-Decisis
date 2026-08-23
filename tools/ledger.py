@@ -6,6 +6,7 @@ import fnmatch
 import json
 import os
 import random
+import re
 import time
 import tomllib
 from pathlib import Path
@@ -25,6 +26,15 @@ def ulid() -> str:
         ts = _C32[t % 32] + ts
         t //= 32
     return ts + "".join(random.choice(_C32) for _ in range(16))
+
+
+ULID_RE = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
+
+
+def is_ulid(v: str) -> bool:
+    """记录 id 必须是 ULID —— 这是 invariant 01M0N3ZE9MA9HM8EAYZ4ZW19MM 的要求，
+    也顺带堵死了路径穿越（ULID 字符集里没有 / 和 .）。"""
+    return bool(ULID_RE.match(str(v)))
 
 
 def repo_root(start: str | None = None) -> Path | None:
@@ -176,8 +186,6 @@ def glob_resolves(root: Path, g: str, files: list[str] | None = None) -> bool:
 #   Tier 2  词法启发式          —— 有误报，只 WARN，用于没写 claim 的记录
 # 裁决结果落在 .decisions/verdicts/，因为记录不可变，裁决永久有效。
 # ══════════════════════════════════════════════════════════════════
-import re  # noqa: E402
-
 POLARITY = ("must", "must_not")
 VERDICTS = ("contradiction", "exception", "unrelated")
 SILENCING = ("exception", "unrelated")     # 只有这两种能让告警消音
@@ -479,12 +487,21 @@ def touched_symbols(root: Path, relpath: str, region: str | None) -> set[str] | 
         src = (root / relpath).read_text(encoding="utf-8")
     except OSError:
         return None
+    # 出现次数必须恰好一次。出现多次时无法确定改的是哪一处，
+    # 取首次出现会把约束错误地过滤掉 —— 那是静默漏注入，比噪音危险得多。
+    if src.count(region) != 1:
+        return None
     pos = src.find(region)
-    if pos < 0:
-        return None                       # 定位不到改动区域
     start = src.count("\n", 0, pos) + 1
     end = start + region.count("\n")
     return {q for q, (a, b) in idx.items() if not (b < start or a > end)}
+
+
+def with_ancestors(sym: str) -> set[str]:
+    """a.b.c → {a, a.b, a.b.c}。编辑嵌套符号时，外层符号的行范围同样覆盖该改动，
+    所以按符号查询必须和实际注入口径一致。"""
+    parts = sym.split(".")
+    return {".".join(parts[:i + 1]) for i in range(len(parts))}
 
 
 def symbol_applies(rec: dict, touched: set[str] | None) -> bool:
