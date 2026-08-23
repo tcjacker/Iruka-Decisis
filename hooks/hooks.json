@@ -1,0 +1,17 @@
+{
+  "description": "Decisis —— 编辑前把该文件的硬约束与已知死路注入 context（硬上限 1KB）",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/tools/hooks/claude_pretooluse.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """decisis — Decisis 判例库 CLI.  用法: dcs <command> [args]
 
-  dcs why <path>          这个文件受哪些决策约束 / 为什么这么写（人用）
+  dcs before-change <p>   编辑前必调：这个文件受什么约束（agent 用）\n  dcs why <path>          这个文件受哪些决策约束 / 为什么这么写（人用）
   dcs constraints <path>  只出热区（invariant + refutation），带 1KB 上限（机器用）
   dcs new                 从 stdin 读 JSON 起草一条记录（agent 用，人不写 TOML）
   dcs check [--strict]    校验整个 ledger —— CI 闸门
   dcs stats               命中排行 + 冷记录（周会 review 用）
   dcs list                列出全部
   dcs commit-msg <file>   commit-msg hook 用：要求 Decision-ID trailer
-  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决\n  dcs symbols <file>     该文件里可作为锚点的符号\n  dcs init [--link]      把 Decisis 接进当前 git 仓库（合并配置，不覆盖）
+  dcs doctor [path]       模拟一次注入，看 agent 实际会收到什么\n  dcs conflicts           列出未裁决的约束冲突\n  dcs adjudicate A B V 理由   裁决一对冲突（contradiction|exception|unrelated）\n  dcs vocab               在用的 claim subject / predicate（写新 claim 前先看）\n  dcs stale [--days=N]    归档候选：锚已腐烂 / 长期无人查询\n  dcs archive <id> 理由    冷藏（不再注入，dcs why 仍可查，可召回）\n  dcs unarchive <id> 理由  召回\n  dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决\n  dcs symbols <file>     该文件里可作为锚点的符号\n  dcs init [--link] [--with-mcp]  把 Decisis 接进当前 git 仓库（合并配置，不覆盖）
 """
 from __future__ import annotations
 
@@ -64,6 +64,56 @@ def to_toml(r: dict) -> str:
 
 
 # ---------- commands ----------
+def _print_record(rec: dict, g: str | None = None) -> None:
+    i, d = rec.get("intent", {}), rec.get("decision", {})
+    print(f"  {L.one_line(rec)}" + (f"   (anchor: {g})" if g else ""))
+    if i.get("goal"):
+        print(f"     意图    {i['goal']}")
+    if d.get("chose"):
+        print(f"     选择    {d['chose']}")
+    for x in d.get("rejected", []):
+        print(f"     否决    {x}")
+    for e in rec.get("evidence", []):
+        print(f"     证据    {e}")
+    for u in rec.get("uncertainty", []):
+        print(f"     未验证  {u}")
+    for w in i.get("invalidates_when", []):
+        print(f"     失效于  {w}")
+    if rec.get("supersedes"):
+        print(f"     取代    {', '.join(rec['supersedes'])}")
+    print()
+
+
+def cmd_before_change(args):
+    """编辑前调用。措辞面向 agent：先说清有几条硬约束，再列全文。
+
+    与 why 的区别 —— why 是给人看的回顾；before-change 是动手前的警示，
+    且在存在未裁决冲突时明确要求先裁决，不要在互相矛盾的约束下动手。
+    """
+    if not args:
+        raise SystemExit("用法: dcs before-change <path>")
+    root = L.require_root()
+    rel = _rel(root, args[0])
+    recs = L.active(L.load_state(root))
+    hits = L.match(recs, rel)
+    L.log_hits(root, rel, hits, "cli:before-change")
+    if not hits:
+        print(f"{rel}: 没有任何已记录的决策命中。可以按常规判断推进。")
+        return 0
+    hot = [h for h in hits if h[0].get("kind") in L.HOT]
+    cids = L.conflicting_ids(
+        L.open_conflicts(recs, L.all_files(root), L.load_verdicts(root)))
+    clash = [r for r, _ in hits if r["id"] in cids]
+    print(f"⚠ {rel} 受 {len(hot)} 条硬约束/已知死路约束，"
+          f"另有 {len(hits) - len(hot)} 条相关决策。动手前先读完：\n")
+    if clash:
+        print(f"⚠ 其中 {len(clash)} 条彼此存在未裁决冲突 —— 先跑 dcs conflicts 裁决，"
+              f"不要在互相矛盾的约束下动手。\n")
+    for rec, g in hits:
+        _print_record(rec, g)
+    return 0
+
+
 def cmd_why(args):
     if not args:
         raise SystemExit("用法: dcs why <path>")
@@ -85,23 +135,7 @@ def cmd_why(args):
     if hits:
         print(f"{rel} —— 命中 {len(hits)} 条\n")
     for rec, g in hits:
-        print(f"  {L.one_line(rec)}   (anchor: {g})")
-        i, d = rec.get("intent", {}), rec.get("decision", {})
-        if i.get("goal"):
-            print(f"     意图    {i['goal']}")
-        if d.get("chose"):
-            print(f"     选择    {d['chose']}")
-        for x in d.get("rejected", []):
-            print(f"     否决    {x}")
-        for e in rec.get("evidence", []):
-            print(f"     证据    {e}")
-        for u in rec.get("uncertainty", []):
-            print(f"     未验证  {u}")
-        for w in i.get("invalidates_when", []):
-            print(f"     失效于  {w}")
-        if rec.get("supersedes"):
-            print(f"     取代    {', '.join(rec['supersedes'])}")
-        print()
+        _print_record(rec, g)
     if arch:
         print(f"  ── 另有 {len(arch)} 条已归档（不再注入给 agent，但历史仍可查）──")
         for rec, _g in arch:
@@ -703,6 +737,7 @@ def cmd_init(args):
     import shutil
     import subprocess
     link = "--link" in args
+    with_mcp = "--with-mcp" in args      # MCP 已非默认路径：CLI + hook 就够了
     try:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
                              text=True, check=True).stdout.strip()
@@ -745,7 +780,7 @@ def cmd_init(args):
                if not link else f"{engine}/hooks/claude_pretooluse.py")
     mcp_py = (str(engine.relative_to(root) / "mcp_server.py") if not link
               else str(engine / "mcp_server.py"))
-    if not link:
+    if not link and with_mcp:
         src = here / "mcp_server.py"
         if src.exists():
             shutil.copy2(src, engine / "mcp_server.py")
@@ -761,12 +796,16 @@ def cmd_init(args):
         return cfg
     log.append((_merge_json(root / ".claude" / "settings.json", add_hook), ".claude/settings.json"))
 
-    # 4. MCP
-    def add_mcp(cfg):
-        srv = cfg.setdefault("mcpServers", {})
-        srv.setdefault("decisis", {"command": "python3", "args": [mcp_py]})
-        return cfg
-    log.append((_merge_json(root / ".mcp.json", add_mcp), ".mcp.json"))
+    # 4. MCP —— 可选。默认不装：agent 直接跑 dcs before-change 即可，
+    #    省掉 Codex/Cursor 手写配置这两步最大的接入摩擦。
+    if with_mcp:
+        def add_mcp(cfg):
+            srv = cfg.setdefault("mcpServers", {})
+            srv.setdefault("decisis", {"command": "python3", "args": [mcp_py]})
+            return cfg
+        log.append((_merge_json(root / ".mcp.json", add_mcp), ".mcp.json"))
+    else:
+        log.append(("跳过", ".mcp.json（如需 MCP 加 --with-mcp）"))
 
     # 5. AGENTS.md —— 追加而非覆盖
     a = root / "AGENTS.md"
@@ -812,8 +851,9 @@ def cmd_init(args):
     w = max(len(a) for a, _ in log)
     for act, what in log:
         print(f"  {act:<{w}}  {what}")
-    print(f"\nCodex：把下面几行加进 ~/.codex/config.toml")
-    print(f'  [mcp_servers.decisis]\n  command = "python3"\n  args = ["{root / mcp_py}"]')
+    if with_mcp:
+        print(f"\nCodex MCP：把下面几行加进 ~/.codex/config.toml")
+        print(f'  [mcp_servers.decisis]\n  command = "python3"\n  args = ["{root / mcp_py}"]')
     print(f"\n下一步：{dcs_cmd} check     然后用 {dcs_cmd} new 记第一条决策")
     return 0
 
@@ -822,7 +862,8 @@ CMDS = {"why": cmd_why, "constraints": cmd_constraints, "new": cmd_new, "check":
         "stats": cmd_stats, "list": cmd_list, "commit-msg": cmd_commit_msg, "doctor": cmd_doctor,
         "conflicts": cmd_conflicts, "adjudicate": cmd_adjudicate, "vocab": cmd_vocab,
         "archive": cmd_archive, "unarchive": cmd_unarchive, "stale": cmd_stale,
-        "history": cmd_history, "symbols": cmd_symbols, "init": cmd_init}
+        "history": cmd_history, "symbols": cmd_symbols, "init": cmd_init,
+        "before-change": cmd_before_change}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):

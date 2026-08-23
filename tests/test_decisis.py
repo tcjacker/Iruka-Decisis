@@ -253,6 +253,17 @@ class TestInit(unittest.TestCase):
     def _init(self):
         return subprocess.run(DCS + ["init"], cwd=self.root, capture_output=True, text=True)
 
+    def test_mcp_not_installed_by_default(self):
+        self._init()
+        mcp = json.loads((self.root / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertNotIn("decisis", mcp["mcpServers"], "MCP 已非默认路径，不该被自动装上")
+        self.assertIn("other", mcp["mcpServers"], "既有 MCP server 被动过")
+
+    def test_mcp_opt_in(self):
+        subprocess.run(DCS + ["init", "--with-mcp"], cwd=self.root, capture_output=True)
+        mcp = json.loads((self.root / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertIn("decisis", mcp["mcpServers"])
+
     def test_preserves_existing_config(self):
         r = self._init()
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -262,8 +273,6 @@ class TestInit(unittest.TestCase):
         self.assertTrue(any(e.get("matcher") == "Bash" for e in pre))
         self.assertIn("Stop", cfg["hooks"])
         self.assertEqual(cfg["env"], {"FOO": "bar"})
-        mcp = json.loads((self.root / ".mcp.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(mcp["mcpServers"]), {"other", "decisis"})
         self.assertIn("原有说明", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
         self.assertIn("node_modules/", (self.root / ".gitignore").read_text(encoding="utf-8"))
 
@@ -296,6 +305,52 @@ class TestInit(unittest.TestCase):
             r = subprocess.run(DCS + ["init"], cwd=d, capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("git", r.stderr + r.stdout)
+
+
+class TestPluginManifests(unittest.TestCase):
+    """清单里的路径一旦对不上文件，插件会静默失效 —— 装上之前看不出来。"""
+
+    def _load(self, rel):
+        p = REPO / rel
+        self.assertTrue(p.exists(), f"{rel} 不存在")
+        return json.loads(p.read_text(encoding="utf-8"))
+
+    def test_claude_plugin_paths_resolve(self):
+        d = self._load(".claude-plugin/plugin.json")
+        self.assertTrue((REPO / d["skills"].lstrip("./")).is_dir(), "skills 目录不存在")
+        self.assertTrue((REPO / d["hooks"].lstrip("./")).is_file(), "hooks 文件不存在")
+
+    def test_hook_command_target_exists(self):
+        h = self._load("hooks/hooks.json")
+        cmds = [x["command"] for e in h["hooks"]["PreToolUse"] for x in e["hooks"]]
+        self.assertTrue(cmds)
+        for c in cmds:
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}", c, "hook 未使用插件根变量，装到别处会失效")
+            rel = c.split("${CLAUDE_PLUGIN_ROOT}/")[1].rstrip('"')
+            self.assertTrue((REPO / rel).is_file(), f"hook 指向的 {rel} 不存在")
+
+    def test_codex_plugin_skills_resolve(self):
+        d = self._load(".codex-plugin/plugin.json")
+        self.assertTrue((REPO / d["skills"].lstrip("./")).is_dir())
+
+    def test_marketplace_points_at_self(self):
+        d = self._load(".claude-plugin/marketplace.json")
+        names = [p["name"] for p in d["plugins"]]
+        self.assertIn("decisis", names)
+        self.assertEqual(d["plugins"][0]["source"], "./")
+
+    def test_skill_has_frontmatter(self):
+        s = (REPO / "skills" / "decisis" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertTrue(s.startswith("---\n"), "SKILL.md 缺 frontmatter")
+        fm = s.split("---", 2)[1]
+        self.assertIn("name:", fm)
+        self.assertIn("description:", fm)
+
+    def test_versions_agree(self):
+        a = self._load(".claude-plugin/plugin.json")["version"]
+        b = self._load(".codex-plugin/plugin.json")["version"]
+        c = self._load(".claude-plugin/marketplace.json")["plugins"][0]["version"]
+        self.assertEqual({a, b, c}, {a}, "三份清单的 version 不一致")
 
 
 class TestCITrailers(unittest.TestCase):

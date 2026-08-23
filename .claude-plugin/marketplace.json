@@ -1,0 +1,14 @@
+{
+  "name": "decisis",
+  "description": "Decisis —— 面向 AI coding agent 的判例式决策上下文层",
+  "owner": { "name": "tcjacker" },
+  "plugins": [
+    {
+      "name": "decisis",
+      "description": "编辑前强制注入该文件的硬约束与已知死路；append-only 决策账本；确定性矛盾检测。",
+      "version": "0.1.0",
+      "source": "./",
+      "author": { "name": "tcjacker" }
+    }
+  ]
+}
