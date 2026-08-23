@@ -83,6 +83,21 @@ sh tools/install.sh
 
 Claude Code hook 与 `.mcp.json` 随 repo 提交，clone 即生效。Codex 需手动加 MCP（install.sh 会打印配置）。
 
+## 接入另一个仓库
+
+```bash
+cd /path/to/your-repo
+python3 /path/to/Iruka-Decisis/tools/decisis.py init
+```
+
+会创建 `.decisions/`、把引擎复制进 `tools/decisis/`、装 commit-msg hook，并把 Claude Code hook
+与 MCP 配置**合并**进目标仓库已有的 `.claude/settings.json` / `.mcp.json` / `AGENTS.md` / `.gitignore`。
+
+**只合并，不覆盖。** 目标仓库已有的钩子、env、MCP server、AGENTS.md 正文一律保留；
+已存在的非 Decisis `commit-msg` hook 只提示不改写。可重复执行，不会重复写入。
+
+`--link` 用绝对路径指向引擎而不复制，**仅供单人试用**——队友 clone 目标仓库后那个路径不存在。
+
 ## 命令
 
 > 下面的 `dcs` 需要先跑 `sh tools/install.sh` 链接进 PATH。未安装时用 `python3 tools/decisis.py <命令>` 等价替代。
