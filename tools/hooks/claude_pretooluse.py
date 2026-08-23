@@ -12,7 +12,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import ledger as L  # noqa: E402
+try:
+    import ledger as L  # noqa: E402
+except SystemExit as e:
+    # 环境不满足时不阻断用户的编辑，但必须可见 —— 静默不注入是最坏的结果
+    print(f"[decisis] hook 未生效：{e}", file=sys.stderr)
+    raise SystemExit(0)
 
 WATCHED = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 

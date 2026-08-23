@@ -180,6 +180,31 @@ class TestEditRegion(unittest.TestCase):
                 self.assertEqual(L.edit_region(ti), expected)
 
 
+class TestPythonVersionGuard(unittest.TestCase):
+    """老 Python 上必须给出可操作的提示，而不是裸 ModuleNotFoundError。
+
+    macOS 自带的 /usr/bin/python3 是 3.9，没有 tomllib —— 换台机器 clone 下来
+    第一条命令就会炸。闸门必须排在 import tomllib 之前才有意义。
+    """
+
+    def test_guard_precedes_tomllib_import(self):
+        src = (REPO / "tools" / "ledger.py").read_text(encoding="utf-8")
+        guard = src.find("sys.version_info < (3, 11)")
+        imp = src.find("import tomllib")
+        self.assertNotEqual(guard, -1, "ledger.py 缺少 Python 版本闸门")
+        self.assertNotEqual(imp, -1)
+        self.assertLess(guard, imp, "版本闸门排在 import tomllib 之后，等于没有")
+
+    def test_dcs_reports_missing_interpreter(self):
+        # 用绝对路径调 shell，PATH 清空只影响脚本内部的解释器查找
+        r = subprocess.run(["/bin/sh", str(REPO / "tools" / "dcs"), "--help"],
+                           env={"PATH": "/nonexistent", "HOME": "/tmp"},
+                           capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("3.11", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+
 class TestInjectionBudget(Base):
     """预算按 UTF-8 字节，不是字符 —— 中文一字三字节，按字符算会超 3 倍。"""
 
