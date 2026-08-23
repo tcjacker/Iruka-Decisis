@@ -63,10 +63,14 @@ Decision 永远为真所以永远不过期，这正是 ADR 仓库最终变成坟
 | | 编辑前强制注入 | MCP 自愿查询 | commit/CI 硬闸门 |
 |---|---|---|---|
 | Claude Code | ✅ PreToolUse hook | ✅ | ✅ |
-| Codex | ❌ 无等价 hook | ✅ + AGENTS.md 提示 | ✅ |
+| Codex | ❌ 无等价 hook | ✅ + AGENTS.md 提示（[实测会调](docs/verification/2026-08-23-codex-mcp.md)） | ✅ |
 | Cursor | ❌ 无等价 hook | ✅ + rules 提示 | ✅ |
 
 所以**真正的保证在 commit-msg hook + CI**（三端必经），编辑前注入是 Claude Code 上的额外增益。
+
+Codex 侧做过[实测](docs/verification/2026-08-23-codex-mcp.md)：在完全不提示 decisis 的情况下，
+两轮任务它都主动调用了 `before_change`，并在任务违反已记录 refutation 时拒绝执行、要求补证据和
+superseding 记录。**但这仍是自愿路径**——两轮成功不构成任何轮次都会调用的保证，结构性差异未变。
 
 ## 安装
 
@@ -77,6 +81,8 @@ sh tools/install.sh
 Claude Code hook 与 `.mcp.json` 随 repo 提交，clone 即生效。Codex 需手动加 MCP（install.sh 会打印配置）。
 
 ## 命令
+
+> 下面的 `dcs` 需要先跑 `sh tools/install.sh` 链接进 PATH。未安装时用 `python3 tools/decisis.py <命令>` 等价替代。
 
 ```
 dcs why <path>          这块为什么这么写（人用，onboarding / review）
