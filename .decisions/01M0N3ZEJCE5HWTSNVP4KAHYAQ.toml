@@ -18,4 +18,4 @@ rejected = ["按命中率自动降温（产品化才需要，内部是多一个�
 
 [anchor]
 paths = ["tools/ledger.py", "tools/decisis.py"]
-symbols = []
+symbols = ["log_hits", "read_hits", "stale_candidates", "cmd_stats", "cmd_stale"]

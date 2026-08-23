@@ -18,4 +18,4 @@ rejected = ["embedding + 向量库（半年后 10 万 chunk，agent 不知道该
 
 [anchor]
 paths = ["tools/ledger.py", "tools/mcp_server.py"]
-symbols = []
+symbols = ["match", "anchor_hit", "glob_resolves"]

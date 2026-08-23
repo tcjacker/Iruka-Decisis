@@ -19,6 +19,7 @@
    ```
    echo '{...}' | dcs new
    ```
+   **不要自己指定 `id`** —— 省略该字段由 dcs 生成 ULID。指定非 ULID 或已存在的 id 会被拒绝。
    然后把它和代码放进**同一个 PR**，由人 review。
 
 ## 起草记录的硬性规则
@@ -47,6 +48,15 @@
   ```
   **写之前先跑 `dcs vocab`**，复用已有的 subject / predicate。用同义词（`db-access` vs `database-access`）
   会让冲突检测漏判 —— 这比不写还危险，因为它给人一种已经检查过的错觉。
+- **锚点尽量收窄到符号。** `anchor.symbols` 非空时只在改动落到这些符号上才生效：
+  ```toml
+  [anchor]
+  paths   = ["tools/ledger.py"]
+  symbols = ["render_injection", "injection_for"]   # 留空 = 整个文件
+  ```
+  写之前跑 `dcs symbols <file>` 看有哪些可锚定符号。只支持 `.py`；其他语言别写 symbols，
+  `dcs check` 会拒绝（不可证伪的锚点）。**但别为了减噪硬收窄泛化约束**——
+  只有确实是函数局部的才收窄，漏掉一条 invariant 比多显示几条噪音贵得多。
 - **宁缺毋滥。** 默认不记录好过默认记录 —— 稀缺资源是后来者的注意力，不是磁盘。
 
 ## 遇到冲突时
@@ -77,4 +87,6 @@ dcs stale               归档候选（锚已腐烂 / 长期无人查询）
 dcs archive <id> 理由    冷藏
 dcs conflicts           未裁决的约束冲突
 dcs history <id>        一条记录的完整生命周期
+dcs symbols <file>      该文件里可作为锚点的符号
+dcs why <path>:<symbol> 按符号查询
 ```

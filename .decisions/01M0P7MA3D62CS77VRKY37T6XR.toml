@@ -18,7 +18,7 @@ rejected = ["为加 [[claim]] 把 7 条记录全部 supersede —— 账本会�
 
 [anchor]
 paths = [".decisions/*.toml", "tools/decisis.py"]
-symbols = []
+symbols = ["to_toml", "_emit_event", "cmd_archive", "cmd_check"]
 
 [[claim]]
 subject = "decision-record"

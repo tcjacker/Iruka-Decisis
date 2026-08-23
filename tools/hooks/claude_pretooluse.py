@@ -25,7 +25,12 @@ def main() -> None:
     if payload.get("tool_name") not in WATCHED:
         sys.exit(0)
 
-    fp = (payload.get("tool_input") or {}).get("file_path") or ""
+    ti = payload.get("tool_input") or {}
+    fp = ti.get("file_path") or ""
+    # 改动区域决定约束收窄到哪些符号；取不到唯一区域时 L.edit_region 返回 None，
+    # injection_for 会退回文件级（fail open）。
+    region = L.edit_region(ti)
+
     root = L.repo_root(str(Path(fp).parent) if fp else None) or L.repo_root()
     if not (root and fp):
         sys.exit(0)
@@ -34,7 +39,7 @@ def main() -> None:
     except ValueError:
         sys.exit(0)
 
-    text, hits = L.injection_for(root, rel)   # 硬上限 + 冲突标记都在这里
+    text, hits = L.injection_for(root, rel, region=region)  # 预算 + 冲突标记 + 符号收窄
     if not text:
         sys.exit(0)
     L.log_hits(root, rel, [h for h in hits if h[0].get("kind") in L.HOT], "claude:pretooluse")

@@ -1,0 +1,21 @@
+id = "01M0PPFVBZRFXFJR3JG7KQ1XKW"
+kind = "decision"
+title = "每个修复过的缺陷必须留一个回归用例"
+created = "2026-08-23"
+status = "active"
+evidence = ["tests/test_decisis.py", ".github/workflows/decisis.yml"]
+uncertainty = ["hook 与 MCP 的端到端行为仍无自动化覆盖，只在人工验证时跑过"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "这轮审查一次性发现 4 个问题，根因是 dcs check 只校验数据、不校验代码行为"
+invalidates_when = ["引入了更强的属性测试或类型检查，能覆盖同类失效"]
+
+[decision]
+chose = "tests/ 用标准库 unittest，零依赖，接进 CI 的第一步。只为真实发生过的缺陷写用例，不追覆盖率"
+rejected = ["引入 pytest —— 会打破零第三方依赖", "补一批覆盖率用例 —— 覆盖率不等于抓得住回归，且会变成维护负担"]
+
+[anchor]
+paths = ["tests/*.py", ".github/workflows/*.yml"]
+symbols = []

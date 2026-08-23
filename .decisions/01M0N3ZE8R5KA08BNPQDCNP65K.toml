@@ -18,7 +18,7 @@ rejected = ["原地编辑旧记录（会永久丢失历史误判的成因）"]
 
 [anchor]
 paths = [".decisions/*.toml", "tools/decisis.py"]
-symbols = []
+symbols = ["to_toml", "cmd_new", "_emit_event", "cmd_archive", "cmd_unarchive", "cmd_adjudicate"]
 
 [[claim]]
 subject = "decision-record"

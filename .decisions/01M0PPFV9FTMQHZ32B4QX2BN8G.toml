@@ -1,0 +1,26 @@
+id = "01M0PPFV9FTMQHZ32B4QX2BN8G"
+kind = "invariant"
+title = "记录 id 由系统生成，创建必须独占，绝不接受调用方指定"
+created = "2026-08-23"
+status = "active"
+evidence = ["tests/test_decisis.py", "tools/decisis.py"]
+uncertainty = ["未防御同一 ULID 在极短时间内被两个进程生成（随机后缀 16 位，概率可忽略但未证明）"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "append-only 是整套系统唯一的地基，而 dcs new 是唯一的写入路径 —— 它必须自己执行这条法条"
+invalidates_when = ["出现必须由外部系统指派 id 的集成需求"]
+
+[decision]
+chose = "调用方给的 id 必须通过 26 位 ULID 校验，写入用 open(path,'x') 独占创建，另加一道解析后目录归属检查"
+rejected = ["允许可读的测试 id（如 TESTA）—— 正是它打开了路径穿越，且直接违反已登记的「ULID 命名」invariant", "仅检查文件是否存在再写 —— TOCTOU"]
+
+[anchor]
+paths = ["tools/decisis.py"]
+symbols = ["cmd_new"]
+
+[[claim]]
+subject = "decision-record"
+predicate = "caller-supplied-id"
+polarity = "must_not"

@@ -97,7 +97,30 @@ dcs vocab               在用的 claim subject / predicate
 dcs stale [--days=N]    归档候选
 dcs archive <id> 理由    冷藏 · unarchive <id> 理由 召回
 dcs history <id>        完整生命周期：状态迁移事件 + 参与过的裁决
+dcs symbols <file>      该文件里可作为锚点的符号
 ```
+
+## 锚点：文件级与符号级
+
+```toml
+[anchor]
+paths   = ["tools/ledger.py"]
+symbols = ["render_injection", "injection_for"]   # 留空 = 整个文件
+```
+
+`symbols` 非空时，只有当改动**落在这些符号上**才会命中。改动区域取自 Edit 工具的
+`old_string`，用标准库 `ast` 解析行范围后取交集。`dcs why path.py:symbol` 可按符号查询。
+
+**不确定时一律 fail open**（退回文件级、显示全部）：文件不可解析、语法错误、`old_string`
+定位不到、Write 整文件替换、**改动落在模块级导致交集为空（通常是新增函数）**。
+最后一条最关键——新增代码时把约束全过滤掉是最危险的方向。
+
+**收窄要克制。** 只有 hot 层会被注入，所以减噪必须收窄 invariant/refutation，
+而那恰恰是漏掉代价最大的一类。原则：只在约束确实是函数局部时收窄
+（例如「append-only」收窄到写入面，只读命令不需要），泛化的原则性约束保持文件级。
+
+实测效果与负向测试见 [docs/verification/2026-08-23-symbol-anchors.md](docs/verification/2026-08-23-symbol-anchors.md)
+——只读命令的注入从 1018 字节降到 0，写入面仍拿到全部相关约束。
 
 ## 三种状态
 
@@ -142,12 +165,23 @@ dcs history <id>        完整生命周期：状态迁移事件 + 参与过的�
 冲突还会反向影响注入：命中路径上存在未裁决冲突时，hook 注入的文本会给双方打 ⚠ 并把它们排到最前
 —— 给 agent 塞两条互相矛盾的法律而不告知，比不塞更糟。
 
+## 测试
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+标准库 unittest，零依赖，已接进 CI。**只为真实发生过的缺陷写用例**——
+`dcs new` 的写入安全边界、重复编辑区域的 fail open、嵌套符号查询、merge commit 的 trailer 校验、
+按字节而非字符的注入预算。不追覆盖率。
+
 ## 硬性规则（`dcs check` 会强制）
 
 1. `evidence` 不得为空 —— 无外部证据的 rationale 不予登记（反幻觉闸门）
 2. 记录 append-only —— 演化用 `supersedes`，不原地改
 3. 锚点必须解析得到真实文件 —— 匹配不到即报错（锚腐烂检测）
 4. 不写数值化自评置信度 —— 不确定的写进 `uncertainty`
+5. 记录 id 由系统生成（26 位 ULID），创建独占，**绝不覆盖已有记录**
 
 ## 怎么判断它活着
 
@@ -158,7 +192,8 @@ dcs history <id>        完整生命周期：状态迁移事件 + 参与过的�
 
 ## 已知缺口
 
-- 只有 path glob 锚，没有 symbol 级锚点
+- 符号级锚点只支持 `.py`（标准库有 `ast`）；其他语言仍是文件级
+- 新增函数时改动落在模块级，靠 fail open 兜住而非精确匹配
 - tier 2 启发式对中文分词很粗（bigram），阈值调保守了，宁可漏报
 - claim 的 subject / predicate 靠 `dcs vocab` 人工收敛，没有强制词表（词表文件会造成并发写冲突）
 - Trace 层（session 全文归档）未实现

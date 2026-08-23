@@ -18,7 +18,7 @@ rejected = ["由 agent 自评可信度", "先登记后补证据（实践中永�
 
 [anchor]
 paths = ["tools/decisis.py"]
-symbols = []
+symbols = ["cmd_check", "cmd_new"]
 
 [[claim]]
 subject = "decision-record"
