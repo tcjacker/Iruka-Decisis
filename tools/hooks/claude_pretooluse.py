@@ -27,14 +27,10 @@ def main() -> None:
 
     ti = payload.get("tool_input") or {}
     fp = ti.get("file_path") or ""
-    # Edit 的 old_string 就是被改动的区域，据此把约束收窄到具体符号。
-    # Write（整文件替换）与解析失败一律退回文件级。
-    region = ti.get("old_string")
-    if ti.get("replace_all"):
-        region = None            # 明确的多处替换，无单一改动区域 → fail open
-    if not region and isinstance(ti.get("edits"), list):
-        parts = [e.get("old_string", "") for e in ti["edits"] if isinstance(e, dict)]
-        region = parts[0] if len(parts) == 1 else None   # 多段改动不做收窄
+    # 改动区域决定约束收窄到哪些符号；取不到唯一区域时 L.edit_region 返回 None，
+    # injection_for 会退回文件级（fail open）。
+    region = L.edit_region(ti)
+
     root = L.repo_root(str(Path(fp).parent) if fp else None) or L.repo_root()
     if not (root and fp):
         sys.exit(0)

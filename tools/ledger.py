@@ -487,11 +487,12 @@ def touched_symbols(root: Path, relpath: str, region: str | None) -> set[str] | 
         src = (root / relpath).read_text(encoding="utf-8")
     except OSError:
         return None
-    # 出现次数必须恰好一次。出现多次时无法确定改的是哪一处，
-    # 取首次出现会把约束错误地过滤掉 —— 那是静默漏注入，比噪音危险得多。
-    if src.count(region) != 1:
-        return None
+    # 匹配必须恰好一处。多处时无法确定改的是哪一处，取首次出现会把约束错误地
+    # 过滤掉 —— 那是静默漏注入，比噪音危险得多。
+    # 不能用 str.count：它不计重叠匹配（"aaaa" 里找 "aaa" 只算 1 次）。
     pos = src.find(region)
+    if pos < 0 or src.find(region, pos + 1) >= 0:
+        return None
     start = src.count("\n", 0, pos) + 1
     end = start + region.count("\n")
     return {q for q, (a, b) in idx.items() if not (b < start or a > end)}
@@ -502,6 +503,26 @@ def with_ancestors(sym: str) -> set[str]:
     所以按符号查询必须和实际注入口径一致。"""
     parts = sym.split(".")
     return {".".join(parts[:i + 1]) for i in range(len(parts))}
+
+
+def edit_region(tool_input: dict) -> str | None:
+    """从工具入参里取出「本次改动的唯一区域」。取不到唯一区域一律返回 None（fail open）。
+
+    replace_all 无论出现在顶层还是单条 edit 上，都意味着多处替换 —— 没有唯一区域。
+    """
+    if not isinstance(tool_input, dict):
+        return None
+    if tool_input.get("replace_all"):
+        return None
+    if tool_input.get("old_string"):
+        return tool_input["old_string"]
+    edits = tool_input.get("edits")
+    if not isinstance(edits, list) or len(edits) != 1:
+        return None                        # 无 edits 或多段改动
+    one = edits[0]
+    if not isinstance(one, dict) or one.get("replace_all"):
+        return None
+    return one.get("old_string") or None
 
 
 def symbol_applies(rec: dict, touched: set[str] | None) -> bool:

@@ -144,9 +144,40 @@ class TestSymbolAnchors(Base):
         self.assertTrue(L.symbol_applies(
             {"anchor": {"symbols": ["outer"]}}, L.with_ancestors("outer.inner")))
 
+    def test_overlapping_region_fails_open(self):
+        """str.count 不计重叠匹配："aaaa" 里找 "aaa" 只算 1 次，会被误判为唯一。"""
+        (self.root / "ov.py").write_text(
+            'def alpha():\n    return "aaaa"\n\n\ndef beta():\n    return "z"\n', encoding="utf-8")
+        self.assertIsNone(L.touched_symbols(self.root, "ov.py", "aaa"),
+                          "重叠匹配未被识别为歧义")
+        self.assertEqual(L.touched_symbols(self.root, "ov.py", "def alpha():"), {"alpha"})
+
     def test_unresolvable_file_fails_open(self):
         (self.root / "a.md").write_text("x", encoding="utf-8")
         self.assertIsNone(L.touched_symbols(self.root, "a.md", "x"))
+
+
+class TestEditRegion(unittest.TestCase):
+    """取不到「唯一改动区域」时必须返回 None —— 这是符号收窄的 fail open 入口。"""
+
+    CASES = [
+        ("普通 Edit", {"old_string": "X"}, "X"),
+        ("顶层 replace_all", {"old_string": "X", "replace_all": True}, None),
+        ("replace_all + 单条 edits",
+         {"old_string": "X", "replace_all": True, "edits": [{"old_string": "X"}]}, None),
+        ("MultiEdit 单条", {"edits": [{"old_string": "X"}]}, "X"),
+        ("MultiEdit 单条带 replace_all",
+         {"edits": [{"old_string": "X", "replace_all": True}]}, None),
+        ("MultiEdit 多条", {"edits": [{"old_string": "X"}, {"old_string": "Y"}]}, None),
+        ("Write 无 old_string", {"content": "..."}, None),
+        ("edits 非法类型", {"edits": "nope"}, None),
+        ("空入参", {}, None),
+    ]
+
+    def test_edit_region(self):
+        for name, ti, expected in self.CASES:
+            with self.subTest(name):
+                self.assertEqual(L.edit_region(ti), expected)
 
 
 class TestInjectionBudget(Base):
