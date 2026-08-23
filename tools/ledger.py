@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decision Ledger — shared library. stdlib only."""
+"""Decisis — 判例库核心，被 CLI / MCP / hook 共用。仅依赖标准库。"""
 from __future__ import annotations
 
 import fnmatch

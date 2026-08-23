@@ -1,3 +1,3 @@
 #!/bin/sh
-# Decision Ledger —— 三端共同的硬闸门。由 tools/install.sh 安装到 .git/hooks/。
+# Decisis —— 三端共同的硬闸门。由 tools/install.sh 安装到 .git/hooks/。
 exec python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg "$1"

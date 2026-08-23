@@ -25,8 +25,8 @@ SHAS=$(git log --format=%H --no-merges $RANGE)
 
 FAIL=0
 for sha in $SHAS; do
-  git log -1 --format=%B "$sha" > /tmp/dl-msg
-  if ! python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg /tmp/dl-msg; then
+  git log -1 --format=%B "$sha" > /tmp/decisis-msg
+  if ! python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg /tmp/decisis-msg; then
     echo "  ↑ 提交 $(git log -1 --format='%h %s' $sha)"
     FAIL=1
   fi
