@@ -1,0 +1,23 @@
+name: decision-ledger
+# 注意：CI 是补充闸门。防住「直接 push / --no-verify 后 push」的主控制面是
+# 仓库分支保护：要求 PR、要求本 workflow 通过、禁止管理员绕过。
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # 需要完整历史才能解析提交范围
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: 校验 ledger（schema / 证据 / 锚点 / 事件 / 裁决 / supersedes / 冲突）
+        run: dcs check
+
+      - name: 校验 Decision-ID（pull_request）
+        if: github.event_name == 'pull_request'
+        run: sh tools/ci_check_trailers.sh "origin/${{ github.base_ref }}"
+
+      - name: 校验 Decision-ID（push）
+        if: github.event_name == 'push'
+        run: sh tools/ci_check_trailers.sh "${{ github.event.before }}"

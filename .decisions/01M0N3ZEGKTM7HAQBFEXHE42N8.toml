@@ -1,0 +1,21 @@
+id = "01M0N3ZEGKTM7HAQBFEXHE42N8"
+kind = "decision"
+title = "存储用 TOML，实现零第三方依赖"
+created = "2026-08-23"
+status = "active"
+evidence = ["tools/ledger.py"]
+uncertainty = ["写侧用了手写序列化器，只覆盖当前 schema"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "clone 下来就能跑，降低组内采用摩擦"
+invalidates_when = ["记录 schema 复杂到 TOML 表达不动"]
+
+[decision]
+chose = "TOML（Python 3.11+ tomllib 属标准库，人可读，git diff 友好）"
+rejected = ["YAML（需 PyYAML，且并发下冲突难解）", "JSON（人不可读，无注释）", "Markdown frontmatter（仍需 YAML 解析器）"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/decisis.py"]
+symbols = []

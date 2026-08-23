@@ -1,0 +1,13 @@
+---
+description: 本仓库的决策约束库 —— 改代码前必须查
+alwaysApply: true
+---
+
+改任何文件之前，先调用 MCP 工具 `before_change(path)`（server: decision-ledger），
+或运行 `dcs why <path>`，读完 `.decisions/` 里命中该路径的约束与已知死路。
+
+提交必须带 `Decision-ID:` trailer（无设计决策写 `Decision-ID: none`）。
+新决策用 `dcs new` 起草，`evidence` 不得为空，不写数值化置信度，
+已有记录一律不修改（改用 supersedes）。
+
+完整规则见 @AGENTS.md

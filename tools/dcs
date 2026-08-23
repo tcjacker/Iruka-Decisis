@@ -1,0 +1,3 @@
+#!/bin/sh
+# Decisis 短命令。装进 PATH：ln -s "$PWD/tools/dcs" /usr/local/bin/dcs
+exec python3 "$(cd "$(dirname "$0")" && pwd)/decisis.py" "$@"

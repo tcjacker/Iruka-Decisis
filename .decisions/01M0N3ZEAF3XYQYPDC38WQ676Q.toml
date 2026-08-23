@@ -1,0 +1,26 @@
+id = "01M0N3ZEAF3XYQYPDC38WQ676Q"
+kind = "invariant"
+title = "无外部证据的 rationale 不予登记"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#问题", "tools/decisis.py"]
+uncertainty = ["evidence 链接本身是否有效（URL 可达性 / issue 是否存在）尚未校验"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "阻止 agent 编造的 plausible rationale 沉淀成后来者信以为真的事实"
+invalidates_when = ["出现比 evidence 链接更可靠的可信度判定手段"]
+
+[decision]
+chose = "evidence 为空即 dl check 报错；可信度由「是否挂得上可验证外部产物」这个客观事实决定"
+rejected = ["由 agent 自评可信度", "先登记后补证据（实践中永远不补）"]
+
+[anchor]
+paths = ["tools/decisis.py"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "carry-evidence"
+polarity = "must"

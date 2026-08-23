@@ -1,0 +1,26 @@
+id = "01M0N3ZEDZJM2WSPWGK8KQWZX5"
+kind = "refutation"
+title = "不要把决策记录放在 .git/ 目录下"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = []
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "记录必须进版本控制并经过 PR review"
+invalidates_when = []
+
+[decision]
+chose = "放工作树内被跟踪的 .decisions/"
+rejected = [".git/decisions/ —— 不进版本控制、不 push、clone 即丢，且绕过了 PR review 这个唯一现实可行的反幻觉闸门"]
+
+[anchor]
+paths = [".decisions/*.toml"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "store-under-git-dir"
+polarity = "must_not"

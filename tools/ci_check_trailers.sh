@@ -1,0 +1,34 @@
+#!/bin/sh
+# 校验一段提交范围内每条 commit 都带 Decision-ID trailer。
+# 用法: ci_check_trailers.sh <base-ref-or-sha>
+#
+# 注意：CI 只是补充手段。真正防住「直接 push 绕过」的是仓库的分支保护
+# （要求 PR + 必须通过 status check）。没有分支保护时本脚本拦不住强推。
+set -e
+ZERO=0000000000000000000000000000000000000000
+BASE="$1"
+
+if [ -z "$BASE" ] || [ "$BASE" = "$ZERO" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+  # 新分支 / force push / base 不可达：退化为只校验 HEAD
+  if git rev-parse HEAD~1 >/dev/null 2>&1; then
+    RANGE="HEAD~1..HEAD"
+  else
+    RANGE="HEAD"
+  fi
+  echo "warn: base '$BASE' 不可用，退化为校验 $RANGE（分支保护才是主控制面）"
+else
+  RANGE="$BASE..HEAD"
+fi
+
+SHAS=$(git log --format=%H --no-merges $RANGE)
+[ -z "$SHAS" ] && { echo "范围内没有非合并提交，跳过"; exit 0; }
+
+FAIL=0
+for sha in $SHAS; do
+  git log -1 --format=%B "$sha" > /tmp/dl-msg
+  if ! python3 "$(git rev-parse --show-toplevel)/tools/decisis.py" commit-msg /tmp/dl-msg; then
+    echo "  ↑ 提交 $(git log -1 --format='%h %s' $sha)"
+    FAIL=1
+  fi
+done
+exit $FAIL

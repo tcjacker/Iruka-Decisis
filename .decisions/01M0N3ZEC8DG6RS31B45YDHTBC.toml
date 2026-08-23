@@ -1,0 +1,26 @@
+id = "01M0N3ZEC8DG6RS31B45YDHTBC"
+kind = "refutation"
+title = "不要给记录加数值化的 confidence 自评"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = ["未做对照实验证明带数字确实会提高下游误信率，判断基于 LLM 自评概率未校准这一已知事实"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "避免用一个未校准的数字给幻觉发体检报告"
+invalidates_when = ["出现经过校准验证的置信度估计方法"]
+
+[decision]
+chose = "砍掉 confidence 字段，保留自然语言的 uncertainty（描述「没验证什么」）"
+rejected = ["confidence: 0.72 这类数值自评"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/decisis.py"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "numeric-confidence"
+polarity = "must_not"

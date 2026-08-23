@@ -1,0 +1,26 @@
+id = "01M0N3ZE8R5KA08BNPQDCNP65K"
+kind = "invariant"
+title = "记录一律 append-only，演化用 supersedes 表达"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = ["未验证 supersedes 链在 >50 条时是否还可读"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "让「当初为什么会觉得它是对的」本身可追溯，避免三年后重犯同一个错"
+invalidates_when = ["团队放弃 decision ledger 模式"]
+
+[decision]
+chose = "发现旧决策错了就新建一条记录、写 supersedes，旧记录原样保留并置为 superseded"
+rejected = ["原地编辑旧记录（会永久丢失历史误判的成因）"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/decisis.py"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "mutate-in-place"
+polarity = "must_not"

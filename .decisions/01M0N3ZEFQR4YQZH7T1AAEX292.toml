@@ -1,0 +1,21 @@
+id = "01M0N3ZEFQR4YQZH7T1AAEX292"
+kind = "decision"
+title = "强制注入只在 Claude Code 做，通用闸门下沉到 commit/CI"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#定位", "tools/hooks/commit-msg"]
+uncertainty = ["Codex / Cursor 端的实际查询率预计显著低于 Claude Code，尚无数据"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "组里 Claude Code / Codex / Cursor 混用，三者中只有一个支持 PreToolUse 级别的强制注入"
+invalidates_when = ["Codex 或 Cursor 提供了等价的 pre-edit hook"]
+
+[decision]
+chose = "核心逻辑做成 MCP server（三端都能连）；Claude Code 额外走 PreToolUse 强制注入；Codex/Cursor 靠 AGENTS.md / rules 提示，降级为可选查询；真正的保证放在 commit-msg hook + CI（三端都必经）"
+rejected = ["只支持 Claude Code（组里实际混用）", "为三端各写一套适配（内部工具不值得）"]
+
+[anchor]
+paths = [".claude/*", "tools/hooks/*", "AGENTS.md", ".cursor/rules/*"]
+symbols = []

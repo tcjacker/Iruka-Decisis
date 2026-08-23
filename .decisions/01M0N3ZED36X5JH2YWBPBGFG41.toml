@@ -1,0 +1,26 @@
+id = "01M0N3ZED36X5JH2YWBPBGFG41"
+kind = "refutation"
+title = "不要用自然语言语义描述作为主锚点"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点", "tools/ledger.py"]
+uncertainty = ["symbol 级锚点尚未实现，目前只有 path glob"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "锚点的第一属性是可证伪性，不是表达力"
+invalidates_when = ["出现能对 NL 锚做确定性唯一解析并在歧义时报错的工具"]
+
+[decision]
+chose = "主锚用 path glob / symbol path（会断，但断了 CI 能发现）；NL 描述只作为锚断裂后的修复提示"
+rejected = ["「负责 NPC 记忆持久化的那个函数」这类语义锚作为主锚 —— 重构成三个函数后它仍会自信地指向错的那个；永不失效等于永不告警"]
+
+[anchor]
+paths = ["tools/ledger.py"]
+symbols = []
+
+[[claim]]
+subject = "anchor"
+predicate = "natural-language-primary"
+polarity = "must_not"

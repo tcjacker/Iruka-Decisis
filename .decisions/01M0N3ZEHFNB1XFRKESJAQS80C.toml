@@ -1,0 +1,21 @@
+id = "01M0N3ZEHFNB1XFRKESJAQS80C"
+kind = "decision"
+title = "不引入向量库，检索靠 anchor glob + 全文"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#第一性原理"]
+uncertainty = ["未验证 300 条规模下 glob 匹配的召回是否够用"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "预期规模 50~300 条，向量检索在此规模下纯属负债"
+invalidates_when = ["记录数超过 1000 条", "出现大量 anchor 无法覆盖的跨文件查询需求"]
+
+[decision]
+chose = "anchor path glob 精确匹配 + grep 兜底"
+rejected = ["embedding + 向量库（半年后 10 万 chunk，agent 不知道该看什么）"]
+
+[anchor]
+paths = ["tools/ledger.py", "tools/mcp_server.py"]
+symbols = []

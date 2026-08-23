@@ -1,0 +1,21 @@
+id = "01M0PBB9NVH0JWMVGWATB003V9"
+kind = "decision"
+title = "项目定名 Decisis（判例），CLI 为 dcs"
+created = "2026-08-23"
+status = "active"
+evidence = ["README.md", "tools/dcs"]
+uncertainty = ["只做了搜索层面的撞名检查，未做商标检索"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "让命名体系自洽：这套系统的全部词汇本来就是判例法的词汇"
+invalidates_when = ["与其他同名项目产生实际冲突"]
+
+[decision]
+chose = "取自 stare decisis（遵循先例）—— 已决之事对后来者有约束力，正是本系统的一句话定义。invariant=成文法条，refutation=负面判例，adjudicate/verdict=裁决，supersedes=废止但留档，append-only=判决不可篡改。中文「判例」。主命令 decisis，短别名 dcs"
+rejected = ["Ledger / 决策账本 —— 通用且与 ledger-cli 等撞名", "Cairn —— cairn-framework/cairn 是几乎同品类的产品，撞名又撞定位", "Ratio（ratio decidendi）—— 概念映射精确（ratio=热区有约束力 / obiter dicta=冷区仅供参考）但作为项目名太通用、搜不到；保留用于文档解释冷热分层", "dl 作为命令名 —— 对多数人 dl 意为 download"]
+
+[anchor]
+paths = ["README.md", "tools/dcs", "tools/decisis.py"]
+symbols = []

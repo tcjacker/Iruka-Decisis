@@ -1,0 +1,21 @@
+id = "01M0N3ZEEW6M30DR4YBKVJF885"
+kind = "decision"
+title = "注入内容硬上限 1KB"
+created = "2026-08-23"
+status = "active"
+evidence = ["tools/ledger.py", "docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = ["1024 这个具体数值是拍的，需要用真实命中数据校准"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "为省注意力预算而建的系统，不能自己变成注意力预算的最大消耗者"
+invalidates_when = ["单次注入平均长度长期低于 300 bytes（说明上限已无意义）"]
+
+[decision]
+chose = "render_injection 按 kind 优先级 + anchor 具体度排序后截断，超出部分只报条数"
+rejected = ["注入全部命中记录", "按 token 数动态放宽"]
+
+[anchor]
+paths = ["tools/ledger.py"]
+symbols = []

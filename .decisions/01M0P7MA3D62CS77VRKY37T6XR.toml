@@ -1,0 +1,26 @@
+id = "01M0P7MA3D62CS77VRKY37T6XR"
+kind = "invariant"
+title = "schema 字段增补可以原地修改记录文件"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点", ".decisions/01M0N3ZE8R5KA08BNPQDCNP65K.toml"]
+uncertainty = ["「什么算 schema 字段」目前靠人判断，没有机器校验"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "让账本格式能演进，而不必把每条旧记录 supersede 一遍"
+invalidates_when = ["schema 稳定后不再新增字段"]
+
+[decision]
+chose = "只增补机器可解析字段（如 [[claim]]）时允许原地改；rationale 正文（title / intent / decision / evidence）仍然一律不可改"
+rejected = ["为加 [[claim]] 把 7 条记录全部 supersede —— 账本会被格式变更淹没，掩盖真正的决策演化"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/decisis.py"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "mutate-in-place"
+polarity = "must"

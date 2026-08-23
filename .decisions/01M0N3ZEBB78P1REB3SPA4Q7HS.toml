@@ -1,0 +1,26 @@
+id = "01M0N3ZEBB78P1REB3SPA4Q7HS"
+kind = "invariant"
+title = "人不写记录格式：agent 起草，人只在 PR 里 approve / 改 / 拒"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = ["尚未验证 review 环节是否真的能拦住幻觉记录"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "防止「写记录 = 填表负担」导致两周后全员填 Decision-ID: none"
+invalidates_when = ["连续两个月无人拒绝过 agent 起草的记录（说明 review 已流于形式）"]
+
+[decision]
+chose = "只提供 dl new（读 JSON），不提供交互式表单；记录必须与代码在同一个 PR 里被 review"
+rejected = ["让人手写 TOML/YAML", "提供 web 表单（内部工具不值得）"]
+
+[anchor]
+paths = ["tools/decisis.py", ".decisions/*.toml"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "human-authored-format"
+polarity = "must_not"

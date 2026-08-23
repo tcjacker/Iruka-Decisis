@@ -1,0 +1,6 @@
+pair = "01M0N3ZE8R5KA08BNPQDCNP65K__01M0P7MA3D62CS77VRKY37T6XR"
+a = "01M0N3ZE8R5KA08BNPQDCNP65K"
+b = "01M0P7MA3D62CS77VRKY37T6XR"
+verdict = "exception"
+reason = "作用域不同：前者禁止改写 rationale 正文，后者只允许增补机器可解析字段。两者共同构成完整规则。"
+decided = "2026-08-23"

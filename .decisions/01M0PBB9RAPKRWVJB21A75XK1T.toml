@@ -1,0 +1,21 @@
+id = "01M0PBB9RAPKRWVJB21A75XK1T"
+kind = "decision"
+title = "文件重命名时同步更新 anchor 路径，不 supersede"
+created = "2026-08-23"
+status = "active"
+evidence = [".decisions/01M0P7MA3D62CS77VRKY37T6XR.toml", "tools/decisis.py"]
+uncertainty = ["正确的长期解法是让 anchor 能跟随 git 的重命名检测自动迁移，目前没有", "本次重命名后，个别记录的 rationale 正文里仍写着旧命令名 dl —— 按 append-only 规则不予修改，属预期行为"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "重命名不改变决策本身，不该在账本里制造一轮 churn"
+invalidates_when = ["anchor 改为符号级或支持 git rename 追踪，届时本条自动失效"]
+
+[decision]
+chose = "纯重命名（决策主体未变）时直接更新 anchor.paths，视同 schema 字段迁移；rationale 正文（title/intent/decision/evidence）仍然一律不可改"
+rejected = ["把受影响的 8 条记录全部 supersede —— 会用重命名噪音淹没真正的决策演化，与既有例外记录拒绝的理由相同", "写 allow_unresolved 让锚点校验闭嘴 —— 那是撒谎"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/decisis.py"]
+symbols = []

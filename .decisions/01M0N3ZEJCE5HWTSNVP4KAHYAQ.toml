@@ -1,0 +1,21 @@
+id = "01M0N3ZEJCE5HWTSNVP4KAHYAQ"
+kind = "decision"
+title = "命中计数只作为周会 review 的排序依据，不做自动降级"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#定位", "tools/ledger.py"]
+uncertainty = ["本地统计意味着团队维度的命中数据是缺失的"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "内部小团队人肉 curation 优于任何启发式；同时保留冷记录的客观发现手段"
+invalidates_when = ["记录数超过 500 条，人工 review 不再可行"]
+
+[decision]
+chose = "记 .hits.jsonl（本地、不入库），dl stats 出排行，冷记录靠周会淘汰"
+rejected = ["按命中率自动降温（产品化才需要，内部是多一个会出错的子系统）", "把命中数据入库（团队共享会造成写冲突）"]
+
+[anchor]
+paths = ["tools/ledger.py", "tools/decisis.py"]
+symbols = []

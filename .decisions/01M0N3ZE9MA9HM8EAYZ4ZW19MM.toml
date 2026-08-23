@@ -1,0 +1,26 @@
+id = "01M0N3ZE9MA9HM8EAYZ4ZW19MM"
+kind = "invariant"
+title = "一记录一文件，ULID 命名，永不修改已有文件"
+created = "2026-08-23"
+status = "active"
+evidence = ["docs/discussion/2026-08-22-decision-infra.md#结论要点"]
+uncertainty = ["矛盾检测（两条对立 constraint 命中同一 anchor）尚未实现，git 不会为此冲突"]
+supersedes = []
+superseded_by = ""
+
+[intent]
+goal = "多 agent 并行改同一 repo 时，ledger 在结构上不可能产生 merge conflict"
+invalidates_when = ["改为单人使用", "不再有并发 agent 写入"]
+
+[decision]
+chose = "每条决策独立 .toml，文件名为 ULID（时间有序 + 随机后缀）"
+rejected = ["单个 decisions.yaml 汇总文件（每次并行都合并冲突，且 agent 解不好 YAML 冲突）", "顺序编号 ADR-0001（并发下必然撞号）"]
+
+[anchor]
+paths = [".decisions/*.toml", "tools/ledger.py"]
+symbols = []
+
+[[claim]]
+subject = "decision-record"
+predicate = "one-file-per-record"
+polarity = "must"
