@@ -12,7 +12,7 @@ jobs:
         with: { python-version: '3.12' }
 
       - name: 校验 ledger（schema / 证据 / 锚点 / 事件 / 裁决 / supersedes / 冲突）
-        run: dcs check
+        run: python3 tools/decisis.py check
 
       - name: 校验 Decision-ID（pull_request）
         if: github.event_name == 'pull_request'
