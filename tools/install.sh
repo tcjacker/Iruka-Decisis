@@ -6,7 +6,7 @@ ln -sf ../../tools/hooks/commit-msg "$ROOT/.git/hooks/commit-msg"
 echo "已安装 commit-msg hook"
 echo
 echo "Codex:  MCP 需在 ~/.codex/config.toml 加："
-echo '  [mcp_servers.decision-ledger]'
+echo '  [mcp_servers.decisis]'
 echo '  command = "python3"'
 echo "  args = [\"$ROOT/tools/mcp_server.py\"]"
 echo

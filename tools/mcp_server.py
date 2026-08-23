@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decision Ledger MCP server — stdio, stdlib only.
+"""Decisis MCP server — stdio, stdlib only.
 
 三端（Claude Code / Codex / Cursor）共用的检索层。
 Claude Code 额外有 PreToolUse 强制注入；这里是所有客户端都能调的自愿查询入口。
@@ -57,7 +57,7 @@ def _fmt(rec: dict, glob: str | None = None) -> str:
 
 def call(name: str, args: dict) -> str:
     if ROOT is None:
-        return "Decision Ledger 未初始化（找不到 .decisions/）。"
+        return "Decisis 未初始化（找不到 .decisions/）。"
     recs = L.active(L.load_state(ROOT))
     if name == "search_decisions":
         q = (args.get("query") or "").lower()
@@ -93,7 +93,7 @@ def main() -> None:
         if m == "initialize":
             res = {"protocolVersion": "2024-11-05",
                    "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "decision-ledger", "version": "0.1.0"}}
+                   "serverInfo": {"name": "decisis", "version": "0.1.0"}}
         elif m == "tools/list":
             res = {"tools": TOOLS}
         elif m == "tools/call":

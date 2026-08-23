@@ -1,4 +1,4 @@
-name: decision-ledger
+name: decisis
 # 注意：CI 是补充闸门。防住「直接 push / --no-verify 后 push」的主控制面是
 # 仓库分支保护：要求 PR、要求本 workflow 通过、禁止管理员绕过。
 on: [push, pull_request]
