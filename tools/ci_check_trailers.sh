@@ -25,7 +25,8 @@ fi
 SHAS=$(git log --format=%H $RANGE)
 [ -z "$SHAS" ] && { echo "范围内没有提交，跳过"; exit 0; }
 
-MSGFILE=$(mktemp -t decisis-msg)
+# 模板必须带 X —— GNU coreutils 的 mktemp -t 不接受无 X 的名字（BSD 接受）
+MSGFILE=$(mktemp "${TMPDIR:-/tmp}/decisis-msg.XXXXXX")
 trap 'rm -f "$MSGFILE"' EXIT
 FAIL=0
 for sha in $SHAS; do
