@@ -199,6 +199,26 @@ class TestPythonVersionGuard(unittest.TestCase):
         self.assertNotEqual(imp, -1)
         self.assertLess(guard, imp, "版本闸门排在 import tomllib 之后，等于没有")
 
+    def test_dcs_works_through_symlink(self):
+        """install.sh 把 dcs 链进 PATH —— 通过符号链接调用时必须仍能定位 decisis.py。
+
+        $0 是链接自身的路径，直接 dirname $0 会去链接所在目录找，找不到。
+        这条路径是文档化的安装方式，却一直没被测过。
+        """
+        with tempfile.TemporaryDirectory() as d:
+            link = Path(d) / "dcs"
+            link.symlink_to(REPO / "tools" / "dcs")
+            r = subprocess.run(["/bin/sh", str(link), "--help"],
+                               capture_output=True, text=True, cwd=d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("Decisis", r.stdout)
+            # 链条式：链接指向链接
+            chain = Path(d) / "dcs2"
+            chain.symlink_to(link)
+            r2 = subprocess.run(["/bin/sh", str(chain), "--help"],
+                                capture_output=True, text=True, cwd=d)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+
     def test_dcs_reports_missing_interpreter(self):
         # 用绝对路径调 shell，PATH 清空只影响脚本内部的解释器查找
         r = subprocess.run(["/bin/sh", str(REPO / "tools" / "dcs"), "--help"],
