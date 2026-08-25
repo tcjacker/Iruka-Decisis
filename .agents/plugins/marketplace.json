@@ -1,0 +1,18 @@
+{
+  "name": "decisis",
+  "displayName": "Decisis 判例",
+  "plugins": [
+    {
+      "name": "decisis",
+      "version": "0.1.0",
+      "description": "判例式决策上下文层：改代码前先查这个文件受什么约束、哪些方案已被验证行不通。",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "installation": "AVAILABLE",
+      "authentication": "ON_INSTALL",
+      "category": "Productivity"
+    }
+  ]
+}
