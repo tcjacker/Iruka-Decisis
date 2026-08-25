@@ -366,11 +366,24 @@ class TestPluginManifests(unittest.TestCase):
         self.assertIn("name:", fm)
         self.assertIn("description:", fm)
 
+    def test_codex_marketplace_points_at_self(self):
+        """Codex 的 marketplace 清单在 .agents/plugins/，与 .codex-plugin/plugin.json 是两份东西。"""
+        d = self._load(".agents/plugins/marketplace.json")
+        self.assertEqual(d["name"], "decisis")
+        p = d["plugins"][0]
+        self.assertEqual(p["source"], {"source": "local", "path": "./"})
+        # 枚举值只用本机样本里实际出现过的，不发明
+        self.assertIn(p["installation"], {"AVAILABLE"})
+        self.assertIn(p["authentication"], {"ON_INSTALL", "ON_USE"})
+
     def test_versions_agree(self):
-        a = self._load(".claude-plugin/plugin.json")["version"]
-        b = self._load(".codex-plugin/plugin.json")["version"]
-        c = self._load(".claude-plugin/marketplace.json")["plugins"][0]["version"]
-        self.assertEqual({a, b, c}, {a}, "三份清单的 version 不一致")
+        vs = {
+            self._load(".claude-plugin/plugin.json")["version"],
+            self._load(".codex-plugin/plugin.json")["version"],
+            self._load(".claude-plugin/marketplace.json")["plugins"][0]["version"],
+            self._load(".agents/plugins/marketplace.json")["plugins"][0]["version"],
+        }
+        self.assertEqual(len(vs), 1, f"四份清单的 version 不一致: {vs}")
 
 
 class TestCITrailers(unittest.TestCase):

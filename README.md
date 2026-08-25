@@ -83,15 +83,37 @@ sh tools/install.sh
 
 Claude Code hook 与 `.mcp.json` 随 repo 提交，clone 即生效。Codex 需手动加 MCP（install.sh 会打印配置）。
 
-## 作为插件安装（Claude Code / Codex）
+## 作为插件安装
+
+插件带 **hook**（编辑前强制注入，仅 Claude Code）和 **skill**（查询与记录规则，两端）。
+两端的清单并存在同一个仓库里，互不干扰。
+
+**Claude Code**（`/plugin` 是交互式命令，需在终端 `claude` 会话里执行）：
 
 ```
 /plugin marketplace add tcjacker/Iruka-Decisis
-/plugin install decisis
+/plugin install decisis@decisis
 ```
 
-插件带 **hook**（编辑前强制注入，Claude Code）和 **skill**（查询与记录规则，Claude Code / Codex）。
+**Codex**：
+
+```bash
+codex plugin marketplace add /absolute/path/to/Iruka-Decisis
+codex plugin marketplace list
+codex plugin list --available --json
+codex plugin add decisis@decisis
+```
+
 装完把 `dcs` 链进 PATH：`sh tools/install.sh`。目标仓库那边只需要 `.decisions/`。
+
+清单分布（两端的 marketplace 清单位置不同，容易搞混）：
+
+| 文件 | 作用 | 端 |
+|---|---|---|
+| `.claude-plugin/plugin.json` | 插件清单（skills + hooks） | Claude Code |
+| `.claude-plugin/marketplace.json` | marketplace 清单 | Claude Code |
+| `.codex-plugin/plugin.json` | 插件清单（skills） | Codex |
+| `.agents/plugins/marketplace.json` | marketplace 清单 | Codex |
 
 ## 接入另一个仓库
 
